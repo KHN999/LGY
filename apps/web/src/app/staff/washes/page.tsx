@@ -44,10 +44,20 @@ export default async function StaffWashesPage({
             const total = outIn.reduce((s, l) => s + l.qty, 0);
             return (
               <li key={e.id} className="p-4">
-                <p className="text-xs text-muted-foreground">
-                  {formatDateTime(e.occurredAt)}
-                  {e.voidedAt ? ` · ${labels.salesAdmin.voided}` : ""}
-                </p>
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-xs text-muted-foreground">
+                    {formatDateTime(e.occurredAt)}
+                    {e.voidedAt ? ` · ${labels.salesAdmin.voided}` : ""}
+                  </p>
+                  {!e.voidedAt && (
+                    <Link
+                      href={`/staff/washes/${e.id}`}
+                      className="shrink-0 rounded-lg border px-3 py-1.5 text-sm font-medium"
+                    >
+                      ✏️ {labels.common.edit}
+                    </Link>
+                  )}
+                </div>
                 <p className="mt-1 font-medium">
                   <span className="text-emerald-700">
                     {total} {labels.wash.qty}

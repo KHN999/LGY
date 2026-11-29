@@ -10,23 +10,48 @@ import { useStaffDate } from "@/components/staff/staff-date";
 const field =
   "w-full rounded-lg border bg-background px-3 py-2 text-base outline-none focus:ring-2 focus:ring-ring";
 
+/** An existing wash being corrected (see /staff/washes/[id]). */
+export interface WashEdit {
+  id: number;
+  /** Yangon day (YYYY-MM-DD) the wash is recorded on. */
+  ymd: string;
+  notes: string;
+  lines: { inputItemTypeId: number; outputItemTypeId: number; qty: number }[];
+}
+
 export function WashFlow({
   warehouseStock,
   itemTypes,
+  edit,
 }: {
   warehouseStock: StockRow[];
   itemTypes: ItemType[];
+  edit?: WashEdit;
 }) {
   const router = useRouter();
   const { backdateIso, resetToToday } = useStaffDate();
 
-  const inputs = warehouseStock.filter((s) => s.qty > 0); // wash what's in the warehouse
-  const outputs = itemTypes.filter((t) => t.isActive);
+  // When correcting, the record's own pieces count as available again: its
+  // inputs come back and its outputs leave before the new entry applies.
+  const freed = new Map<number, number>();
+  for (const l of edit?.lines ?? []) {
+    freed.set(l.inputItemTypeId, (freed.get(l.inputItemTypeId) ?? 0) + l.qty);
+    freed.set(l.outputItemTypeId, (freed.get(l.outputItemTypeId) ?? 0) - l.qty);
+  }
+  const inputs = warehouseStock
+    .map((s) => ({ ...s, qty: s.qty + (freed.get(s.itemTypeId) ?? 0) }))
+    .filter((s) => s.qty > 0 || edit?.lines.some((l) => l.inputItemTypeId === s.itemTypeId)); // wash what's in the warehouse
+  const outputs = itemTypes.filter(
+    (t) => t.isActive || edit?.lines.some((l) => l.outputItemTypeId === t.id),
+  );
 
-  const [lines, setLines] = useState<{ inputItemTypeId: number; outputItemTypeId: number; qty: string }[]>([
-    { inputItemTypeId: inputs[0]?.itemTypeId ?? 0, outputItemTypeId: outputs[0]?.id ?? 0, qty: "" },
-  ]);
-  const [notes, setNotes] = useState("");
+  const [lines, setLines] = useState<{ inputItemTypeId: number; outputItemTypeId: number; qty: string }[]>(
+    edit
+      ? edit.lines.map((l) => ({ ...l, qty: String(l.qty) }))
+      : [{ inputItemTypeId: inputs[0]?.itemTypeId ?? 0, outputItemTypeId: outputs[0]?.id ?? 0, qty: "" }],
+  );
+  const [notes, setNotes] = useState(edit?.notes ?? "");
+  const [ymd, setYmd] = useState(edit?.ymd ?? "");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,12 +77,22 @@ export function WashFlow({
     setError(null);
     setSubmitting(true);
     try {
-      await api.post("/wash", {
-        lines: clean,
-        notes: notes.trim() || undefined,
-        occurredAt: backdateIso(),
-      });
-      resetToToday();
+      if (edit) {
+        await api.patch(`/wash/${edit.id}`, {
+          lines: clean,
+          notes: notes.trim(),
+          // Only move the record when the day itself was changed.
+          occurredAt:
+            ymd && ymd !== edit.ymd ? new Date(`${ymd}T12:00:00.000+06:30`).toISOString() : undefined,
+        });
+      } else {
+        await api.post("/wash", {
+          lines: clean,
+          notes: notes.trim() || undefined,
+          occurredAt: backdateIso(),
+        });
+        resetToToday();
+      }
       router.push("/staff/washes?saved=1");
       router.refresh();
     } catch (err) {
@@ -70,14 +105,24 @@ export function WashFlow({
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-4 p-3 pb-28 sm:p-6">
       <div className="flex items-center justify-between gap-2">
-        <Link href="/staff" className="rounded-lg border px-3 py-1.5 text-sm">
-          ← {labels.staff.home}
+        <Link href={edit ? "/staff/washes" : "/staff"} className="rounded-lg border px-3 py-1.5 text-sm">
+          ← {edit ? labels.common.back : labels.staff.home}
         </Link>
-        <h1 className="text-lg font-bold">{labels.wash.title}</h1>
-        <Link href="/staff/washes" className="rounded-lg border px-3 py-1.5 text-sm">
-          {labels.wash.history}
-        </Link>
+        <h1 className="text-lg font-bold">{edit ? labels.wash.editTitle : labels.wash.title}</h1>
+        {edit ? (
+          <span className="text-sm text-muted-foreground">#{edit.id}</span>
+        ) : (
+          <Link href="/staff/washes" className="rounded-lg border px-3 py-1.5 text-sm">
+            {labels.wash.history}
+          </Link>
+        )}
       </div>
+
+      {edit && (
+        <p className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          {labels.wash.editHint}
+        </p>
+      )}
 
       {inputs.length === 0 ? (
         <p className="rounded-2xl border bg-card p-4 text-sm text-muted-foreground">
@@ -155,6 +200,18 @@ export function WashFlow({
               + {labels.wash.addLine}
             </button>
           </section>
+
+          {edit && (
+            <label className="flex flex-col gap-1 rounded-2xl border bg-card p-4 text-sm font-medium">
+              {labels.backdate.date}
+              <input
+                type="date"
+                value={ymd}
+                onChange={(e) => e.target.value && setYmd(e.target.value)}
+                className={field + " tabular-nums"}
+              />
+            </label>
+          )}
 
           <section className="flex flex-col gap-1 rounded-2xl border bg-card p-4">
             <span className="text-sm font-medium">{labels.cut.note}</span>

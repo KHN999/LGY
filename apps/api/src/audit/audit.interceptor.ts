@@ -147,6 +147,10 @@ function summarize(method: string, path: string, params: Record<string, string>,
     const pieces = ls.reduce((s, l) => s + num(l.qty), 0);
     return `Wash ${pieces} pcs`;
   }
+  if (entity === "wash" && method === "PATCH" && Array.isArray(b.lines)) {
+    const pieces = (b.lines as Array<Record<string, unknown>>).reduce((s, l) => s + num(l.qty), 0);
+    return `Corrected wash${id ? ` #${id}` : ""} · now ${pieces} pcs`;
+  }
   if (entity === "adjustments" && method === "POST") {
     const n = Array.isArray(b.counts) ? (b.counts as unknown[]).length : 1;
     return `Stock count · ${n} item${n === 1 ? "" : "s"}`;

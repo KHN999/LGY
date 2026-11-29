@@ -202,12 +202,12 @@ export async function notifyText(a: ActionInfo, db: PrismaClient): Promise<strin
   // ── Quality upgrade ──────────────────────────────────────────────
   if (entity === "wash") {
     if (voided) return msg(`🚩 အရည်အသွေးမြှင့်မှု #${id ?? "?"} ပယ်ဖျက်`, reason && `အကြောင်းရင်း — ${reason}`);
-    if (method === "PATCH") return msg(`✏️ အရည်အသွေးမြှင့်မှု #${id ?? "?"} ပြင်ဆင်`);
-    if (method !== "POST" || sub) return null;
+    if (method !== "POST" && method !== "PATCH") return null;
+    if (sub) return null;
     const ls = rows(body.lines);
     const names = await itemNames(ls.flatMap((l) => [l.inputItemTypeId, l.outputItemTypeId]));
     return msg(
-      "✨ အရည်အသွေး မြှင့်",
+      method === "PATCH" ? `✏️ အရည်အသွေးမြှင့်မှု #${id ?? "?"} ပြင်ဆင်` : "✨ အရည်အသွေး မြှင့်",
       list(
         ls.map(
           (l) =>

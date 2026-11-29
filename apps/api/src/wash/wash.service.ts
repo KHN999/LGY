@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
+import { Prisma } from "@lgy/db";
 import { PrismaService } from "../prisma/prisma.service";
 import { InventoryService } from "../inventory/inventory.service";
 import { assertDateNotClosed } from "../common/backdate";
@@ -167,19 +168,116 @@ export class WashService {
     return event;
   }
 
+  /**
+   * Fix a wash. Without `lines` only the date/note change. With `lines` the
+   * event's lines are replaced, so stock follows the corrected entry: the old
+   * inputs come back, the old outputs leave, and the new ones apply. The edit is
+   * refused when it would leave any warehouse item below zero (e.g. the washed
+   * pieces entered by mistake were already sent to the shop).
+   */
   async update(id: number, dto: UpdateWashDto) {
     const event = await this.prisma.inventoryEvent.findFirst({ where: { id, kind: "WASH" } });
     if (!event) throw new NotFoundException(`Wash ${id} not found`);
     if (event.voidedAt) throw new BadRequestException("Cannot edit a voided wash");
     const occurredAt = dto.occurredAt ? new Date(dto.occurredAt) : undefined;
     if (occurredAt) await assertDateNotClosed(this.prisma, occurredAt);
-    return this.prisma.inventoryEvent.update({
-      where: { id },
-      data: {
-        ...(occurredAt ? { occurredAt } : {}),
-        ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
-      },
-      include: { lines: { include: { itemType: true } } },
+    const data = {
+      ...(occurredAt ? { occurredAt } : {}),
+      ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+    };
+    const include = { lines: { include: { itemType: true }, orderBy: { id: "asc" as const } } };
+
+    if (!dto.lines) {
+      return this.prisma.inventoryEvent.update({ where: { id }, data, include });
+    }
+    const newLines = dto.lines.filter((l) => l.qty > 0);
+    if (newLines.length === 0) throw new BadRequestException("Enter what was washed");
+
+    return this.prisma.$transaction(async (tx) => {
+      const old = await tx.inventoryLine.findMany({ where: { eventId: id } });
+      const ids = [
+        ...new Set([
+          ...newLines.flatMap((l) => [l.inputItemTypeId, l.outputItemTypeId]),
+          ...old.map((l) => l.itemTypeId),
+        ]),
+      ];
+      const types = await tx.itemType.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, key: true, costPrice: true },
+      });
+      const byId = new Map(types.map((t) => [t.id, t]));
+      for (const id of ids) {
+        if (!byId.has(id)) throw new BadRequestException(`ItemType ${id} not found`);
+      }
+
+      // Per item: `undo` puts the old lines back, `apply` is the corrected entry.
+      const undo = new Map<number, number>();
+      const apply = new Map<number, number>();
+      const bump = (m: Map<number, number>, itemId: number, n: number) =>
+        m.set(itemId, (m.get(itemId) ?? 0) + n);
+      const oldIn = new Map<number, number>();
+      for (const l of old) {
+        bump(undo, l.itemTypeId, l.direction === "IN" ? -l.qty : l.qty);
+        if (l.direction === "IN") bump(oldIn, l.itemTypeId, l.qty);
+      }
+      for (const l of newLines) {
+        bump(apply, l.inputItemTypeId, -l.qty);
+        bump(apply, l.outputItemTypeId, l.qty);
+      }
+      const stock = await this.inventory.stockMapAt("WAREHOUSE", tx);
+      for (const itemId of ids) {
+        const have = stock.get(itemId) ?? 0;
+        const avail = have + (undo.get(itemId) ?? 0);
+        const net = apply.get(itemId) ?? 0;
+        if (avail + net >= 0) continue;
+        const key = byId.get(itemId)?.key ?? `#${itemId}`;
+        throw new ConflictException(
+          net < 0
+            ? `Not enough stock for ${key}: have ${Math.max(0, avail)}, need ${-net}`
+            : `Cannot take back ${key}: this record put in ${oldIn.get(itemId) ?? 0}, but only ${have} are still in the warehouse`,
+        );
+      }
+
+      const lines: Prisma.InventoryLineCreateManyInput[] = [];
+      const incoming = new Map<number, { qty: number; value: number; allCosted: boolean }>();
+      for (const l of newLines) {
+        const inputCost = byId.get(l.inputItemTypeId)?.costPrice ?? null;
+        lines.push({ eventId: id, direction: "OUT", location: "WAREHOUSE", itemTypeId: l.inputItemTypeId, qty: l.qty });
+        lines.push({
+          eventId: id,
+          direction: "IN",
+          location: "WAREHOUSE",
+          itemTypeId: l.outputItemTypeId,
+          qty: l.qty,
+          ...(inputCost != null ? { unitCost: inputCost } : {}),
+        });
+        const cur = incoming.get(l.outputItemTypeId) ?? { qty: 0, value: 0, allCosted: true };
+        cur.qty += l.qty;
+        cur.value += l.qty * (inputCost ?? 0);
+        cur.allCosted = cur.allCosted && inputCost != null;
+        incoming.set(l.outputItemTypeId, cur);
+      }
+      await tx.inventoryLine.deleteMany({ where: { eventId: id } });
+      await tx.inventoryLine.createMany({ data: lines });
+
+      // Blend cost only for the pieces this edit ADDS to an output (same rule as
+      // create). Cost already blended in by the wrong entry is not unwound.
+      for (const [outputId, inc] of incoming) {
+        const added = inc.qty - (oldIn.get(outputId) ?? 0);
+        if (!inc.allCosted || added <= 0) continue;
+        const prevQty = Math.max(0, stock.get(outputId) ?? 0);
+        const prevCost = byId.get(outputId)?.costPrice ?? 0;
+        const incUnit = Math.round(inc.value / inc.qty);
+        const newCost =
+          prevQty > 0 && prevCost > 0
+            ? Math.round((prevQty * prevCost + added * incUnit) / (prevQty + added))
+            : incUnit;
+        if (newCost !== prevCost) {
+          await tx.itemType.update({ where: { id: outputId }, data: { costPrice: newCost } });
+        }
+      }
+
+      return tx.inventoryEvent.update({ where: { id }, data, include });
     });
   }
 

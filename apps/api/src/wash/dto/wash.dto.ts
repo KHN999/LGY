@@ -48,8 +48,17 @@ export class CreateWashDto {
   occurredAt?: string;
 }
 
-/** Fix a wash's date/note (no stock change). */
+/** Fix a wash. Date/note alone change no stock; `lines` replaces what was
+ *  washed (items and quantities), and the stock follows. */
 export class UpdateWashDto {
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => WashLineDto)
+  lines?: WashLineDto[];
+
   @IsOptional()
   @IsDateString()
   occurredAt?: string;

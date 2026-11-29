@@ -110,6 +110,8 @@ export const en = {
     needSomething: "Enter what was washed",
     searchItem: "Search item",
     noStock: "No stock in the warehouse",
+    editTitle: "Correct a wash record",
+    editHint: "Saving corrects the stock too: the old entry is undone and this one takes its place.",
   },
 
   cut: {
