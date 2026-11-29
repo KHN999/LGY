@@ -97,6 +97,7 @@ export const my: DeepPartial<Labels> = {
     transfer: "ဆိုင်ပို့",
     cut: "အလိပ်ဖြတ်",
     wash: "အရည်အသွေး မြင့်",
+    expense: "ကုန်ကျစရိတ်",
     viewStock: "ဆိုင်အထည်စာရင်း",
     close: "ဆိုင်သိမ်း",
   },
@@ -338,6 +339,12 @@ export const my: DeepPartial<Labels> = {
   },
 
   expenses: {
+    staffTitle: "ကုန်ကျစရိတ် ထည့်မယ်",
+    success: "ကုန်ကျစရိတ် သိမ်းပြီးပါပြီ",
+    whatFor: "ဘာအတွက်လဲ (မထည့်လည်းရ)",
+    paidToWho: "ဘယ်သူ့ကို ပေးလဲ (မထည့်လည်းရ)",
+    todayList: "ဒီနေ့ ထည့်ထားတာ",
+    todayTotal: "ဒီနေ့ စုစုပေါင်း",
     newCategory: "အမည်အသစ် ရိုက်ထည့်မယ်",
     newCategoryPlaceholder: "ကုန်ကျစရိတ် အမည် ရိုက်ပါ",
     payMethod: "ပေးချေပုံ",

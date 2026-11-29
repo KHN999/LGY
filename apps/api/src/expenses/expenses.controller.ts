@@ -23,11 +23,11 @@ export class ExpensesController {
     return this.service.listCategories();
   }
 
+  /** Staff record the day's expenses too; only an admin may add a new category
+   *  or write onto a day that is already closed. */
   @Post()
-  @UseGuards(RolesGuard)
-  @Roles("admin")
   create(@Body() dto: CreateExpenseDto, @CurrentUser() user: AuthenticatedUser) {
-    return this.service.create(dto, user.sub);
+    return this.service.create(dto, user.sub, user.roles.includes("admin"));
   }
 
   @Post(":id/method")

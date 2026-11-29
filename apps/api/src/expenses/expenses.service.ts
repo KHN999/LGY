@@ -1,5 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
+import { assertDateNotClosed } from "../common/backdate";
 import { CreateExpenseDto, ExpenseMethodDto } from "./dto/create-expense.dto";
 
 @Injectable()
@@ -38,8 +39,13 @@ export class ExpensesService {
     });
   }
 
-  async create(dto: CreateExpenseDto, userId: number) {
+  async create(dto: CreateExpenseDto, userId: number, isAdmin = true) {
     const name = dto.categoryName?.trim();
+    if (!isAdmin) {
+      if (name) throw new ForbiddenException("Only an admin can add a new expense category");
+      // A backdated staff entry must not land on a day whose drawer is reconciled.
+      await assertDateNotClosed(this.prisma, dto.expenseDate ? new Date(dto.expenseDate) : null);
+    }
     let categoryId: number;
     if (name) {
       // A hand-typed name: reuse the category if it already exists (so the same

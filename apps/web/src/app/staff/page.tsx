@@ -11,6 +11,7 @@ const actions = [
   { href: "/staff/sales", label: labels.history.title, icon: "🧾", color: "bg-cyan-700" },
   { href: "/staff/receive", label: labels.staff.receive, icon: "💵", color: "bg-amber-600" },
   { href: "/staff/debts", label: labels.staff.debts, icon: "📋", color: "bg-violet-600" },
+  { href: "/staff/expense", label: labels.staff.expense, icon: "💸", color: "bg-orange-600" },
   { href: "/staff/transfer", label: labels.staff.transfer, icon: "🚚", color: "bg-sky-600" },
   { href: "/staff/cut", label: labels.staff.cut, icon: "✂️", color: "bg-teal-600" },
   { href: "/staff/wash", label: labels.staff.wash, icon: "✨", color: "bg-cyan-600" },
@@ -22,6 +23,7 @@ const actions = [
 const savedMessages: Record<string, string> = {
   sell: labels.sell.success,
   receive: labels.receive.success,
+  expense: labels.expenses.success,
   transfer: labels.transfer.success,
   close: labels.close.success,
 };

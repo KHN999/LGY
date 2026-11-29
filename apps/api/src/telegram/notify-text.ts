@@ -218,5 +218,35 @@ export async function notifyText(a: ActionInfo, db: PrismaClient): Promise<strin
     );
   }
 
+  // ── Expenses ─────────────────────────────────────────────────────
+  if (entity === "expenses") {
+    if (voided) {
+      const e = id ? await db.expense.findUnique({ where: { id }, include: { category: true } }) : null;
+      return msg(
+        `🚩 ကုန်ကျစရိတ် #${id ?? "?"} ပယ်ဖျက်`,
+        e && `${e.category.labelMy} — ${ks(e.amount)}`,
+        reason && `အကြောင်းရင်း — ${reason}`,
+      );
+    }
+    if (method !== "POST" || sub) return null;
+    const catId = int(body.categoryId);
+    const cat =
+      str(body.categoryName) ??
+      (catId !== null ? (await db.expenseCategory.findUnique({ where: { id: catId } }))?.labelMy : null) ??
+      "ကုန်ကျစရိတ်";
+    const empId = int(body.paidToEmployeeId);
+    const drvId = int(body.paidToDriverId);
+    const who =
+      str(body.paidTo) ??
+      (empId !== null ? (await db.employee.findUnique({ where: { id: empId } }))?.name : null) ??
+      (drvId !== null ? (await db.driver.findUnique({ where: { id: drvId } }))?.name : null);
+    return msg(
+      `💸 ကုန်ကျစရိတ် — ${cat}`,
+      `ပမာဏ — ${ks(body.amount)} (${tender(num(body.amount), body.method, undefined, body.bank)})`,
+      who && `ပေးလိုက်သူ — ${who}`,
+      str(body.notes) && `မှတ်ချက် — ${str(body.notes)}`,
+    );
+  }
+
   return null;
 }

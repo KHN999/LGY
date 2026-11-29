@@ -97,6 +97,7 @@ export const en = {
     wash: "Wash",
     viewStock: "Shop stock",
     close: "Daily close",
+    expense: "Expense",
   },
 
   wash: {
@@ -339,6 +340,12 @@ export const en = {
   },
 
   expenses: {
+    staffTitle: "Record an expense",
+    success: "Expense saved",
+    whatFor: "What was it for? (optional)",
+    paidToWho: "Paid to (optional)",
+    todayList: "Recorded today",
+    todayTotal: "Today's total",
     newCategory: "New name…",
     newCategoryPlaceholder: "Type the expense name",
     payMethod: "Paid by",
