@@ -21,6 +21,7 @@ function Navigator() {
         <Stack.Screen name="sell" options={{ gestureEnabled: false }} />
         <Stack.Screen name="receive" />
         <Stack.Screen name="expense" />
+        <Stack.Screen name="receipt/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={!user}>
         <Stack.Screen name="login" />

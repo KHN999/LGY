@@ -9,6 +9,8 @@ export type ActivityKind = "sale" | "receive" | "expense";
 export interface Activity {
   key: string;
   kind: ActivityKind;
+  /** Set for sales: opens the receipt. */
+  saleId?: number;
   at: string;
   time: string;
   title: string;
@@ -57,6 +59,7 @@ export function useToday() {
           return {
             key: `s${s.id}`,
             kind: "sale" as const,
+            saleId: s.id,
             at: s.saleDate,
             time: timeOf(s.saleDate),
             title: `အရောင်း #${s.id}`,

@@ -1,4 +1,5 @@
 import { View } from "react-native";
+import { router } from "expo-router";
 import { Banknote, ReceiptText, ShoppingBag } from "lucide-react-native";
 import type { Activity } from "@/lib/today";
 import { Card, ListRow, T } from "./ui";
@@ -20,6 +21,7 @@ export function ActivityList({ items }: { items: Activity[] }) {
           title={a.title}
           sub={a.sub}
           last={i === items.length - 1}
+          onPress={a.saleId ? () => router.push(`/receipt/${a.saleId}`) : undefined}
           right={
             <View style={{ alignItems: "flex-end" }}>
               <T bold num tone={a.kind === "expense" ? "warn" : "ink"}>
