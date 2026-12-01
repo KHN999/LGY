@@ -289,7 +289,8 @@ export class AuditInterceptor implements NestInterceptor {
 
     const start = Date.now();
     const path = (req.originalUrl || req.url || "").split("?")[0];
-    const cookieShop = req.cookies?.[SHOP_COOKIE];
+    const hdr = req.headers["x-lgy-shop"];
+    const cookieShop = (typeof hdr === "string" ? hdr : undefined) ?? req.cookies?.[SHOP_COOKIE];
     const shop = isShopId(cookieShop) ? cookieShop : "main";
     const fwd = req.headers["x-forwarded-for"];
     const ip =

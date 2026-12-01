@@ -90,6 +90,9 @@ function jsonArray<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : [];
 }
 
+/** Largest sale total the database can hold safely (Int column, ~2.1 billion). */
+const MAX_SALE_TOTAL = 2_000_000_000;
+
 @Injectable()
 export class SalesService {
   constructor(
@@ -104,6 +107,11 @@ export class SalesService {
    */
   async create(dto: CreateSaleDto, createdById: number) {
     const goodsTotal = dto.items.reduce((s, i) => s + i.unitPrice * i.qty, 0);
+    // Money columns are 32-bit integers; a slipped finger (e.g. a price typed
+    // twice) must get a clear message, not a database overflow error.
+    if (goodsTotal > MAX_SALE_TOTAL) {
+      throw new BadRequestException("Sale total is too large. Check the quantities and prices.");
+    }
     const discount = dto.discount ?? 0;
     const grandTotal = goodsTotal - discount;
     // What the buyer handed over. Anything above this sale's total goes against

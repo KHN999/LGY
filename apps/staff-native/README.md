@@ -1,42 +1,63 @@
-# LGY Staff (native) — Android offline app
+# LGY staff app (Android)
 
-Native Android staff app (Expo / React Native). Goal: sell + receive **offline**,
-print to the printer, and **sync** to the existing API when there's signal. The
-web app stays for admin. Standalone project — its own `npm install`, not pnpm.
+Expo SDK 58 / React Native app for shop staff. It talks to the same NestJS API
+as the website, so both can be used side by side: a sale made in the app shows
+up on the website and the other way round. Standalone project with its own
+`npm install` (excluded from the pnpm workspace).
 
-**Architecture (thin client):** the existing NestJS API stays the source of truth
-and keeps all business logic. The app caches reference data (catalog, customers,
-stock) locally, queues sales/payments offline, and syncs them up. It authenticates
-with a **Bearer token** (login returns the token; stored in expo-secure-store).
+## What is in the app
 
-## Run M1 (login + home + catalog sync)
+- Login (Bearer token kept in the phone's secure storage)
+- Home: today's sales, money received and expenses; recent activity
+- Sell: buyer → items (quantity, then price, on a keypad) → payment → done
+- Today's history with filters
+- More: switch shop, open the website for screens not built yet, log out
 
-M1 uses only Expo-Go-compatible modules, so **no APK build needed yet** — test it
-by scanning a QR with the **Expo Go** app on Android:
+Everything else (receive money, expenses, debts, send to shop, cuts, washes,
+stock, daily close, edits and cancels) opens the website for now.
+
+## Shop
+
+The app sends the chosen shop in an `x-lgy-shop` header (the website uses the
+`lgy_shop` cookie). Pick the shop under More. Data lives in **Test** today.
+
+## Run on a phone or emulator
 
 ```bash
 cd apps/staff-native
 npm install
-npx expo install --fix      # aligns versions to the Expo SDK
-npx expo start              # scan the QR with Expo Go (Android)
+npx expo run:android            # debug build on a connected phone / emulator
 ```
 
-Then:
-- Log in with a staff/admin account (e.g. the seeded `kaung` / its password).
-- Tap **Sync catalog** — it pulls `/item-types` over the Bearer-auth API and caches
-  them. Turn off internet and tap it again → it reports the locally-cached count.
-- The big tiles (Sell / Receive / Debts / Stock) are placeholders for now.
+Point a debug build at a local API (emulator reaches the Mac at 10.0.2.2):
 
-If login works and the catalog caches, the foundation is proven (build, auth,
-API, local cache) and we build the real screens next.
+```bash
+EXPO_PUBLIC_API_BASE=http://10.0.2.2:4111/api npx expo run:android
+```
 
-> Later milestones (printing, the SQLite outbox + sync) add native modules that
-> need a dev/EAS build instead of Expo Go:
-> `npm i -g eas-cli && eas login && eas build -p android --profile preview`.
+Quick look in a browser (testing only):
 
-## Roadmap
+```bash
+EXPO_PUBLIC_API_BASE=http://localhost:4111/api npx expo start --web --port 8099
+```
 
-- **M1** login + home + catalog cache ✅ (this)
-- **M2** Sell screen: cart from cached catalog/customers → local SQLite outbox → print → sync
-- **M3** Receive money + customer ledger (same offline pattern)
-- **M4** printing (A5 to the HP over WiFi), daily close, etc.
+The local API must allow that origin: start it with `WEB_ORIGIN=http://localhost:8099`.
+
+## Install on staff phones
+
+Builds and over-the-air updates go through EAS (needs an Expo account):
+
+```bash
+npx eas-cli@latest build -p android --profile preview   # installable APK link
+npx eas-cli@latest update --branch preview               # JS-only changes, no reinstall
+```
+
+## Code layout
+
+- `src/app/` routes (Expo Router): `login`, `(tabs)/index|history|more`, `sell`
+- `src/features/sell/` the sell steps
+- `src/components/ui.tsx` the component kit (Screen, Card, ListRow, Button, Segmented, Chip, Field…)
+- `src/lib/theme.ts` colours, five text sizes, spacing, control heights — no ad-hoc values in screens
+- `src/lib/api.ts` API client (token + shop header), `auth.tsx` session, `today.ts` today's activity
+
+Before committing: `npx tsc --noEmit`.
