@@ -224,6 +224,9 @@ export const my: DeepPartial<Labels> = {
   },
 
   receive: {
+    closedDayWarn: (day: string) =>
+      `${day} ရဲ့ နေ့စာရင်း ပိတ်ပြီးသားပါ။ သိမ်းထားတဲ့ နေ့ပိတ်စာရင်းက မပြောင်းတဲ့အတွက် ဒီငွေက အဲဒီနေ့ ရေတွက်ထားတဲ့ ငွေသားထဲ မပါပါ။ (Admin ပဲ သိမ်းလို့ရပါတယ်)`,
+    closedDaySave: "ဒီနေ့မှာပဲ သိမ်းမယ်",
     title: "ငွေလက်ခံမယ်",
     chooseCustomer: "ဖောက်သည်ရွေးပါ",
     amount: "လက်ခံသည့် ငွေပမာဏ",

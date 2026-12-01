@@ -222,6 +222,9 @@ export const en = {
   },
 
   receive: {
+    closedDayWarn: (day: string) =>
+      `${day} is already closed. The saved close keeps its old figures, so this money will not be in that day's counted cash.`,
+    closedDaySave: "Save on that day anyway",
     title: "Receive money",
     chooseCustomer: "Choose customer",
     amount: "Amount received",

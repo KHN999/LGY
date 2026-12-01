@@ -47,11 +47,13 @@ export function ReceiveMoneyFlow({ shop }: { shop?: ShopSettings }) {
   const [pay, setPay] = useState<PayChoice>(DEFAULT_PAY);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The chosen day is already closed: offer an admin to record on it anyway. */
+  const [closedDay, setClosedDay] = useState<string | null>(null);
   const [done, setDone] = useState<PaymentReceiptData | null>(null);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  async function onSubmit() {
+  async function onSubmit(allowClosedDay = false) {
     if (!customer) {
       setError(labels.sell.noCustomer);
       return;
@@ -66,6 +68,7 @@ export function ReceiveMoneyFlow({ shop }: { shop?: ShopSettings }) {
       return;
     }
     setError(null);
+    setClosedDay(null);
     setSubmitting(true);
     try {
       const res = await api.post<PaymentResult>("/customer-payments", {
@@ -73,6 +76,7 @@ export function ReceiveMoneyFlow({ shop }: { shop?: ShopSettings }) {
         amount,
         ...payFields(amount, pay),
         paymentDate: backdateIso(),
+        ...(allowClosedDay ? { allowClosedDay: true } : {}),
       });
       resetToToday();
       speak(labels.receive.voiceReceived(formatKyat(amount)));
@@ -88,7 +92,9 @@ export function ReceiveMoneyFlow({ shop }: { shop?: ShopSettings }) {
       });
       router.refresh();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : labels.errors.unknown);
+      const body = err instanceof ApiError ? (err.body as { code?: string; day?: string } | undefined) : undefined;
+      if (body?.code === "DAY_CLOSED" && !allowClosedDay) setClosedDay(body.day ?? "");
+      else setError(err instanceof ApiError ? err.message : labels.errors.unknown);
     } finally {
       setSubmitting(false);
     }
@@ -223,9 +229,23 @@ export function ReceiveMoneyFlow({ shop }: { shop?: ShopSettings }) {
         </p>
       )}
 
+      {closedDay !== null && (
+        <div role="alert" className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
+          <p className="leading-relaxed">{labels.receive.closedDayWarn(closedDay)}</p>
+          <button
+            type="button"
+            onClick={() => onSubmit(true)}
+            disabled={submitting}
+            className="rounded-xl bg-amber-600 py-3 text-lg font-bold text-white disabled:opacity-50"
+          >
+            {labels.receive.closedDaySave}
+          </button>
+        </div>
+      )}
+
       <button
         type="button"
-        onClick={onSubmit}
+        onClick={() => onSubmit()}
         disabled={submitting || !customer || amount <= 0}
         className="rounded-2xl bg-emerald-600 py-5 text-2xl font-bold text-white shadow-lg disabled:opacity-50 active:scale-[0.98]"
       >

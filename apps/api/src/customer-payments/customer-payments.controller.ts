@@ -73,7 +73,7 @@ export class CustomerPaymentsController {
     @Body() dto: CreateCustomerPaymentDto,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<PaymentResult> {
-    return this.service.create(dto, user.sub);
+    return this.service.create(dto, user.sub, user.roles.includes("admin"));
   }
 
   /** Recent received payments (all customers) — staff "money received" history. */

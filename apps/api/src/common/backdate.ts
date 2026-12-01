@@ -16,16 +16,23 @@ import { toYangonYmd, ymdToYangonStart } from "./yangon-time";
 export async function assertDateNotClosed(
   prisma: PrismaService,
   date: Date | null | undefined,
+  /** An admin confirmed recording on the closed day anyway (the saved close keeps its figures). */
+  allowClosed = false,
 ): Promise<void> {
-  if (!date) return;
+  if (!date || allowClosed) return;
   const writeDay = toYangonYmd(date);
   const closed = await prisma.dailyClose.findUnique({
     where: { closeDate: ymdToYangonStart(writeDay) },
     select: { id: true },
   });
   if (closed) {
-    throw new BadRequestException(
-      `${writeDay} is already closed. Reopen (delete) that day's close to record on it.`,
-    );
+    // `code` lets a screen offer an admin "record it anyway" instead of a dead end.
+    throw new BadRequestException({
+      statusCode: 400,
+      error: "Bad Request",
+      code: "DAY_CLOSED",
+      day: writeDay,
+      message: `${writeDay} is already closed. Reopen (delete) that day's close to record on it.`,
+    });
   }
 }

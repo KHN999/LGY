@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@lgy/db";
 import { PrismaService } from "../prisma/prisma.service";
 import { CustomersService } from "../customers/customers.service";
@@ -37,10 +37,11 @@ export class CustomerPaymentsService {
     private readonly customers: CustomersService,
   ) {}
 
-  async create(dto: CreateCustomerPaymentDto, createdById: number): Promise<PaymentResult> {
+  async create(dto: CreateCustomerPaymentDto, createdById: number, isAdmin = false): Promise<PaymentResult> {
     const customer = await this.prisma.customer.findUnique({ where: { id: dto.customerId } });
     if (!customer) throw new NotFoundException(`Customer ${dto.customerId} not found`);
-    await assertDateNotClosed(this.prisma, dto.paymentDate ? new Date(dto.paymentDate) : null);
+    if (dto.allowClosedDay && !isAdmin) throw new ForbiddenException("Only an admin can record on a closed day");
+    await assertDateNotClosed(this.prisma, dto.paymentDate ? new Date(dto.paymentDate) : null, dto.allowClosedDay);
     // One row per tender — two when the payment is split cash + bank. A batch
     // transaction keeps the pair atomic in a single round-trip.
     const parts = paymentParts(dto.amount, dto.method, dto.bankAmount, dto.bank);

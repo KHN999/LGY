@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsDateString,
   IsEnum,
   IsInt,
@@ -51,6 +52,11 @@ export class CreateCustomerPaymentDto {
   @IsOptional()
   @IsDateString()
   paymentDate?: string;
+
+  /** Admin only: record on a day whose daily close is already saved. */
+  @IsOptional()
+  @IsBoolean()
+  allowClosedDay?: boolean;
 
   @IsOptional()
   @IsString()
