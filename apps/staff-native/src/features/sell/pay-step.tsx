@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
-import { Button, Card, Chip, ErrorBox, Field, Row, Section, Segmented, T } from "@/components/ui";
-import { BANK_LABEL, BANKS, ks, num } from "@/lib/format";
+import { DEFAULT_PAY, PayMethodPicker, payProblem, type PayChoice } from "@/components/pay-method";
+import { Button, Card, Chip, ErrorBox, Field, Row, Section, T } from "@/components/ui";
+import { ks, num } from "@/lib/format";
 import { color, nums, radius, space } from "@/lib/theme";
-import { buyerName, oldDebtOf, type Buyer, type CartLine, type PayChoice } from "./types";
+import { buyerName, oldDebtOf, type Buyer, type CartLine } from "./types";
 
 export interface PayResult {
   paid: number;
@@ -32,7 +33,7 @@ export function PayStep({
   const maxPay = total + oldDebt;
 
   const [paid, setPaid] = useState(total);
-  const [pay, setPay] = useState<PayChoice>({ mode: "CASH", bank: null, cash: 0 });
+  const [pay, setPay] = useState<PayChoice>(DEFAULT_PAY);
   const [note, setNote] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -44,12 +45,9 @@ export function PayStep({
       setLocalError(oldDebt > 0 ? `အများဆုံး ${ks(maxPay)} (ဒီအရောင်း + ကြွေးဟောင်း) ပဲ ယူလို့ရပါတယ်` : "ပေးငွေက စုစုပေါင်းထက် များနေပါတယ်");
       return;
     }
-    if (effectivePaid > 0 && pay.mode !== "CASH" && !pay.bank) {
-      setLocalError("ဘယ်ဘဏ်လဲ ရွေးပါ");
-      return;
-    }
-    if (effectivePaid > 0 && pay.mode === "SPLIT" && !(pay.cash > 0 && pay.cash < effectivePaid)) {
-      setLocalError("ငွေသား ပမာဏ ထည့်ပါ (စုစုပေါင်းထက် နည်းရမယ်)");
+    const problem = payProblem(effectivePaid, pay);
+    if (problem) {
+      setLocalError(problem);
       return;
     }
     setLocalError(null);
@@ -90,22 +88,7 @@ export function PayStep({
       </Card>
 
       <Section label="ပေးချေပုံ">
-        <Segmented
-          options={[
-            { value: "CASH", label: "ငွေသား" },
-            { value: "BANK_TRANSFER", label: "ဘဏ်လွှဲ" },
-            { value: "SPLIT", label: "ခွဲပေး" },
-          ]}
-          value={pay.mode}
-          onChange={(mode) => setPay({ ...pay, mode })}
-        />
-        {pay.mode !== "CASH" && (
-          <Row style={{ flexWrap: "wrap" }}>
-            {BANKS.map((b) => (
-              <Chip key={b} label={BANK_LABEL[b]} on={pay.bank === b} onPress={() => setPay({ ...pay, bank: b })} />
-            ))}
-          </Row>
-        )}
+        <PayMethodPicker amount={effectivePaid} value={pay} onChange={setPay} />
       </Section>
 
       <Section label="ပေးငွေ">
@@ -134,22 +117,6 @@ export function PayStep({
             <T size="small" tone="muted" style={{ marginTop: space.s }}>
               လမ်းသွား ဝယ်သူက ငွေအပြည့် ချေရပါတယ်
             </T>
-          )}
-          {pay.mode === "SPLIT" && effectivePaid > 0 && (
-            <View style={{ marginTop: space.m, gap: space.s }}>
-              <Field
-                label="ငွေသား ပမာဏ"
-                keyboardType="number-pad"
-                value={pay.cash ? String(pay.cash) : ""}
-                onChangeText={(t) => setPay({ ...pay, cash: Math.max(0, Math.round(Number(t.replace(/[^0-9]/g, "")) || 0)) })}
-              />
-              <Row style={{ justifyContent: "space-between" }}>
-                <T tone="muted">ဘဏ်လွှဲ</T>
-                <T bold num>
-                  {ks(Math.max(0, effectivePaid - pay.cash))}
-                </T>
-              </Row>
-            </View>
           )}
           <View style={[s.result, owe > 0 ? { backgroundColor: color.dangerSoft } : { backgroundColor: color.accentSoft }]}>
             <T bold tone={owe > 0 ? "danger" : "accent"}>

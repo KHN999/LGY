@@ -20,11 +20,10 @@ import { WEB_BASE } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { color, maxWidth, space } from "@/lib/theme";
 import { ScrollView } from "react-native";
+import { router } from "expo-router";
 
 /** Screens the app does not have yet open the same page on the website. */
 const WEB_LINKS: { label: string; path: string; icon: LucideIcon }[] = [
-  { label: "ငွေလက်ခံ", path: "/staff/receive", icon: Banknote },
-  { label: "ကုန်ကျစရိတ်", path: "/staff/expense", icon: ReceiptText },
   { label: "အကြွေးစာရင်း", path: "/staff/debts", icon: ClipboardList },
   { label: "ဆိုင်ပို့", path: "/staff/transfer", icon: Truck },
   { label: "အလိပ်ဖြတ်", path: "/staff/cut", icon: Scissors },
@@ -65,6 +64,13 @@ export default function MoreScreen() {
               </Card>
             </Section>
           )}
+
+          <Section label="ငွေ">
+            <Card padded={false}>
+              <ListRow icon={Banknote} title="ငွေလက်ခံ" onPress={() => router.push("/receive")} right={chevron} />
+              <ListRow icon={ReceiptText} title="ကုန်ကျစရိတ်" last onPress={() => router.push("/expense")} right={chevron} />
+            </Card>
+          </Section>
 
           <Section label="website မှာ ဖွင့်မယ် (app ထဲ မကြာခင် ထည့်ပါမယ်)">
             <Card padded={false}>

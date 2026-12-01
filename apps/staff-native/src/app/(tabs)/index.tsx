@@ -93,8 +93,8 @@ export default function HomeScreen() {
           <Button label="ရောင်းမယ်" icon={ShoppingBag} onPress={() => router.push("/sell")} style={{ height: 64, borderRadius: radius.l }} />
 
           <Row gap={space.m}>
-            <Tile icon={Banknote} label="ငွေလက်ခံ" onPress={() => openWeb("/staff/receive")} />
-            <Tile icon={ReceiptText} label="ကုန်ကျစရိတ်" onPress={() => openWeb("/staff/expense")} />
+            <Tile icon={Banknote} label="ငွေလက်ခံ" onPress={() => router.push("/receive")} />
+            <Tile icon={ReceiptText} label="ကုန်ကျစရိတ်" onPress={() => router.push("/expense")} />
             <Tile icon={Truck} label="ဆိုင်ပို့" onPress={() => openWeb("/staff/transfer")} />
           </Row>
 

@@ -3,6 +3,7 @@ import { Alert, Linking, Platform, View } from "react-native";
 import { router } from "expo-router";
 import { CircleCheck } from "lucide-react-native";
 import { Button, Card, Row, Screen, T } from "@/components/ui";
+import { payFields } from "@/components/pay-method";
 import { BuyerStep } from "@/features/sell/buyer-step";
 import { ItemsStep } from "@/features/sell/items-step";
 import { PayStep, type PayResult } from "@/features/sell/pay-step";
@@ -70,7 +71,7 @@ export default function SellScreen() {
     if (!buyer) return;
     setSaving(true);
     setError(null);
-    const bankPart = r.pay.mode === "BANK_TRANSFER" ? r.paid : r.pay.mode === "SPLIT" ? r.paid - r.pay.cash : 0;
+    const tender = payFields(r.paid, r.pay);
     try {
       const sale = await api.post<{ id: number }>("/sales", {
         customerId: buyer.type === "customer" ? buyer.customer.id : undefined,
@@ -79,9 +80,9 @@ export default function SellScreen() {
         kind,
         items: lines.map((l) => ({ itemTypeId: l.item.itemTypeId, qty: l.qty, unitPrice: l.unitPrice })),
         paidAmount: r.paid > 0 ? r.paid : undefined,
-        paymentMethod: r.paid > 0 ? (r.pay.mode === "BANK_TRANSFER" ? "BANK_TRANSFER" : "CASH") : undefined,
-        bankAmount: r.paid > 0 && r.pay.mode === "SPLIT" ? bankPart : undefined,
-        bank: r.paid > 0 && r.pay.mode !== "CASH" && r.pay.bank ? r.pay.bank : undefined,
+        paymentMethod: r.paid > 0 ? tender.method : undefined,
+        bankAmount: r.paid > 0 && "bankAmount" in tender ? tender.bankAmount : undefined,
+        bank: r.paid > 0 ? tender.bank : undefined,
         notes: r.note || undefined,
       });
       setDone({

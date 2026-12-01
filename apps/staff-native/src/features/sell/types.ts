@@ -1,4 +1,3 @@
-import type { BankCode } from "@/lib/format";
 import type { Customer, SaleKind, StockRow } from "@/lib/types";
 
 /** Who is buying: a saved customer, a new name to save, or a one-time walk-in. */
@@ -13,20 +12,12 @@ export interface CartLine {
   unitPrice: number;
 }
 
-export type PayMode = "CASH" | "BANK_TRANSFER" | "SPLIT";
-
 export interface SaleDraft {
   buyer: Buyer | null;
   kind: SaleKind;
   lines: CartLine[];
 }
 
-export interface PayChoice {
-  mode: PayMode;
-  bank: BankCode | null;
-  /** Cash part when splitting. */
-  cash: number;
-}
 
 export function buyerName(b: Buyer | null): string {
   if (!b) return "";
