@@ -53,7 +53,7 @@ export class CreateCustomerPaymentDto {
   @IsDateString()
   paymentDate?: string;
 
-  /** Admin only: record on a day whose daily close is already saved. */
+  /** The person confirmed recording on a day whose daily close is already saved. */
   @IsOptional()
   @IsBoolean()
   allowClosedDay?: boolean;

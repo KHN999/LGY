@@ -16,7 +16,7 @@ import { toYangonYmd, ymdToYangonStart } from "./yangon-time";
 export async function assertDateNotClosed(
   prisma: PrismaService,
   date: Date | null | undefined,
-  /** An admin confirmed recording on the closed day anyway (the saved close keeps its figures). */
+  /** The person confirmed recording on the closed day anyway (the saved close keeps its figures). */
   allowClosed = false,
 ): Promise<void> {
   if (!date || allowClosed) return;
@@ -26,7 +26,7 @@ export async function assertDateNotClosed(
     select: { id: true },
   });
   if (closed) {
-    // `code` lets a screen offer an admin "record it anyway" instead of a dead end.
+    // `code` lets a screen offer "record it anyway" instead of a dead end.
     throw new BadRequestException({
       statusCode: 400,
       error: "Bad Request",

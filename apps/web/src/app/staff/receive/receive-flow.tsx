@@ -47,7 +47,7 @@ export function ReceiveMoneyFlow({ shop }: { shop?: ShopSettings }) {
   const [pay, setPay] = useState<PayChoice>(DEFAULT_PAY);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** The chosen day is already closed: offer an admin to record on it anyway. */
+  /** The chosen day is already closed: offer to record on it anyway. */
   const [closedDay, setClosedDay] = useState<string | null>(null);
   const [done, setDone] = useState<PaymentReceiptData | null>(null);
   const [mounted, setMounted] = useState(false);
