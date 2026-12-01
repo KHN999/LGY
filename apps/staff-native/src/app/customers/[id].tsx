@@ -1,28 +1,32 @@
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { Banknote, ChevronRight, ShoppingBag } from "lucide-react-native";
+import { Banknote, ChevronRight, ShoppingBag, Undo2 } from "lucide-react-native";
 import { Button, Card, Empty, ErrorBox, ListRow, Loading, Screen, Section, T } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
 import { dateOf, ks, num } from "@/lib/format";
 import { color, space } from "@/lib/theme";
-import type { Customer, Page, Sale } from "@/lib/types";
+import type { Customer } from "@/lib/types";
 
-interface Payment {
-  id: number;
-  amount: number;
-  paymentDate: string;
+interface StatementRow {
+  date: string;
+  kind: "SALE" | "PAYMENT" | "RETURN";
+  refId: number;
   saleId: number | null;
-  voidedAt: string | null;
+  debit: number;
+  credit: number;
+  balance: number;
 }
 
 interface Event {
   key: string;
   at: string;
-  kind: "sale" | "pay";
+  kind: "SALE" | "PAYMENT" | "RETURN";
   amount: number;
   saleId: number | null;
   balanceAfter: number;
+  /** Cash handed back with a return. */
+  refund: number;
 }
 
 /** One customer's balance and history (purchases on credit and payments). */
@@ -34,22 +38,20 @@ export default function CustomerLedger() {
 
   const load = useCallback(async () => {
     try {
-      const [cust, sales, pays] = await Promise.all([
+      // The server's statement: sales, payments and returns with the running balance.
+      const [cust, st] = await Promise.all([
         api.get<Customer>(`/customers/${id}`),
-        api.get<Page<Sale>>(`/sales?customerId=${id}&limit=1000`),
-        api.get<Payment[]>(`/customer-payments/by-customer/${id}?limit=200`),
+        api.get<{ rows: StatementRow[] }>(`/customers/${id}/statement`),
       ]);
-      const list = [
-        ...sales.data.filter((s) => !s.voidedAt).map((s) => ({ key: `s${s.id}`, at: s.saleDate, kind: "sale" as const, amount: s.grandTotal, saleId: s.id })),
-        ...pays.filter((p) => !p.voidedAt).map((p) => ({ key: `p${p.id}`, at: p.paymentDate, kind: "pay" as const, amount: p.amount, saleId: p.saleId })),
-      ].sort((a, b) => b.at.localeCompare(a.at));
-      // Walk back from today's balance to show the balance after each event.
-      let bal = cust.balance;
-      const withBal = list.map((e) => {
-        const row = { ...e, balanceAfter: bal };
-        bal -= e.kind === "sale" ? e.amount : -e.amount;
-        return row;
-      });
+      const withBal: Event[] = [...st.rows].reverse().map((r) => ({
+        key: `${r.kind}${r.refId}`,
+        at: r.date,
+        kind: r.kind,
+        amount: r.kind === "SALE" ? r.debit : r.credit,
+        refund: r.kind === "RETURN" ? r.debit : 0,
+        saleId: r.saleId,
+        balanceAfter: r.balance,
+      }));
       setC(cust);
       setEvents(withBal);
       setError(null);
@@ -96,18 +98,23 @@ export default function CustomerLedger() {
                 {(events ?? []).map((e, i, arr) => (
                   <ListRow
                     key={e.key}
-                    icon={e.kind === "sale" ? ShoppingBag : Banknote}
-                    iconTone={e.kind === "sale" ? "danger" : "accent"}
-                    title={e.kind === "sale" ? `ဝယ် #${e.saleId}` : `ပေးငွေ${e.saleId ? ` · #${e.saleId}` : ""}`}
-                    sub={`${dateOf(e.at)} · ပြီးနောက် ${num(e.balanceAfter)}`}
+                    icon={e.kind === "SALE" ? ShoppingBag : e.kind === "RETURN" ? Undo2 : Banknote}
+                    iconTone={e.kind === "SALE" ? "danger" : e.kind === "RETURN" ? "warn" : "accent"}
+                    title={e.kind === "SALE" ? `ဝယ် #${e.saleId}` : e.kind === "RETURN" ? `ပြန်အမ်း · #${e.saleId}` : `ပေးငွေ${e.saleId ? ` · #${e.saleId}` : ""}`}
+                    sub={`${dateOf(e.at)}${e.refund > 0 ? ` · ငွေပြန်ပေး ${num(e.refund)}` : ""}`}
                     last={i === arr.length - 1}
                     onPress={e.saleId ? () => router.push(`/sales/${e.saleId}`) : undefined}
                     right={
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                        <T bold num tone={e.kind === "sale" ? "danger" : "accent"}>
-                          {e.kind === "sale" ? "+" : "−"}
-                          {num(e.amount)}
-                        </T>
+                        <View style={{ alignItems: "flex-end" }}>
+                          <T bold num tone={e.kind === "SALE" ? "danger" : "accent"}>
+                            {e.kind === "SALE" ? "+" : "−"}
+                            {num(e.amount)}
+                          </T>
+                          <T size="small" tone="muted" num>
+                            ကျန် {num(e.balanceAfter)}
+                          </T>
+                        </View>
                         {e.saleId && <ChevronRight size={18} color={color.faint} />}
                       </View>
                     }
