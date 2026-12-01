@@ -1,17 +1,16 @@
 import { useState } from "react";
-import { Alert, Linking, Platform, View } from "react-native";
+import { Alert, Platform } from "react-native";
 import { router } from "expo-router";
-import { CircleCheck } from "lucide-react-native";
 import { Button, Card, Row, Screen, T } from "@/components/ui";
 import { payFields } from "@/components/pay-method";
 import { BuyerStep } from "@/features/sell/buyer-step";
+import { DoneView } from "@/features/sell/done-view";
 import { ItemsStep } from "@/features/sell/items-step";
 import { PayStep, type PayResult } from "@/features/sell/pay-step";
 import { buyerName, type Buyer, type CartLine } from "@/features/sell/types";
-import { api, errorText, WEB_BASE } from "@/lib/api";
+import { api, errorText } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { ks, num } from "@/lib/format";
-import { color, space } from "@/lib/theme";
 import type { SaleKind } from "@/lib/types";
 
 type Step = "buyer" | "items" | "pay" | "done";
@@ -104,60 +103,7 @@ export default function SellScreen() {
   }
 
   if (step === "done" && done) {
-    const owe = done.total - done.paid;
-    return (
-      <Screen
-        title={STEP_TITLE.done}
-        footer={
-          <Row gap={space.m}>
-            <Button label="ပင်မသို့" variant="secondary" onPress={leave} style={{ flex: 1 }} />
-            <Button label="ထပ်ရောင်းမယ်" onPress={reset} style={{ flex: 1 }} />
-          </Row>
-        }
-      >
-        <View style={{ alignItems: "center", gap: space.s, paddingTop: space.l }}>
-          <CircleCheck size={64} color={color.accent} strokeWidth={1.6} />
-          <T size="title">အရောင်း #{done.id} သိမ်းပြီးပါပြီ</T>
-          <T tone="muted">{done.buyer}</T>
-        </View>
-        <Card>
-          {done.lines.map((l, i) => (
-            <Row key={i} style={{ justifyContent: "space-between", marginBottom: space.s }}>
-              <T lines={1} style={{ flexShrink: 1 }}>
-                {l.item.labelMy} × {num(l.qty)}
-              </T>
-              <T num>{num(l.qty * l.unitPrice)}</T>
-            </Row>
-          ))}
-          <Row style={{ justifyContent: "space-between", borderTopWidth: 1, borderTopColor: color.line, paddingTop: space.s }}>
-            <T bold>စုစုပေါင်း</T>
-            <T bold num>
-              {ks(done.total)}
-            </T>
-          </Row>
-          <Row style={{ justifyContent: "space-between", marginTop: space.s }}>
-            <T tone="muted">ပေးငွေ</T>
-            <T num>{ks(done.paid)}</T>
-          </Row>
-          {owe > 0 && (
-            <Row style={{ justifyContent: "space-between", marginTop: space.s }}>
-              <T bold tone="danger">
-                ဒီအရောင်း ကြွေး
-              </T>
-              <T bold tone="danger" num>
-                {ks(owe)}
-              </T>
-            </Row>
-          )}
-        </Card>
-        <Button
-          label="ဘောက်ချာ ကြည့်/ပရင့် (website)"
-          variant="secondary"
-          size="control"
-          onPress={() => Linking.openURL(`${WEB_BASE}/staff/sales/${done.id}`)}
-        />
-      </Screen>
-    );
+    return <DoneView saleId={done.id} buyer={done.buyer} onHome={leave} onAgain={reset} />;
   }
 
   return (

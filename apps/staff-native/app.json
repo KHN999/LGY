@@ -2,14 +2,13 @@
   "expo": {
     "name": "LGY",
     "slug": "lgy-staff",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "lgy",
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.lgy.staff",
-      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#0F6E56",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -35,7 +34,8 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,
@@ -54,6 +54,10 @@
     "owner": "khn122",
     "updates": {
       "url": "https://u.expo.dev/0977f1b5-1e5d-4ef3-b1ed-1091b50706bf"
-    }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "ios": {}
   }
 }
