@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Platform } from "react-native";
+import { Alert, Platform, View } from "react-native";
 import { router } from "expo-router";
 import { Button, Card, Row, Screen, T } from "@/components/ui";
 import { payFields } from "@/components/pay-method";
@@ -7,9 +7,13 @@ import { BuyerStep } from "@/features/sell/buyer-step";
 import { DoneView } from "@/features/sell/done-view";
 import { ItemsStep } from "@/features/sell/items-step";
 import { PayStep, type PayResult } from "@/features/sell/pay-step";
-import { buyerName, type Buyer, type CartLine } from "@/features/sell/types";
+import { buyerName, lineBody, type Buyer, type CartLine } from "@/features/sell/types";
 import { api, errorText } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { invalidate } from "@/lib/cache";
+import { say } from "@/lib/speak";
+import { useStaffDate } from "@/lib/staff-date";
+import { color } from "@/lib/theme";
 import { ks, num } from "@/lib/format";
 import type { SaleKind } from "@/lib/types";
 
@@ -33,6 +37,7 @@ const STEP_TITLE: Record<Step, string> = {
 /** The sell flow: buyer → items (quantity and price per item) → payment → done. */
 export default function SellScreen() {
   const { shop } = useAuth();
+  const { backdateIso, resetToToday } = useStaffDate();
   const [step, setStep] = useState<Step>("buyer");
   const [buyer, setBuyer] = useState<Buyer | null>(null);
   const [kind, setKind] = useState<SaleKind>("WHOLESALE");
@@ -77,16 +82,21 @@ export default function SellScreen() {
     try {
       const sale = await api.post<{ id: number }>("/sales", {
         customerId: buyer.type === "customer" ? buyer.customer.id : undefined,
-        customerName: buyer.type === "new" ? buyer.name : undefined,
+        customerName: buyer.type === "new" ? buyer.name : buyer.type === "walkin" ? buyer.name || undefined : undefined,
         saveCustomer: buyer.type === "new" ? true : undefined,
         kind,
-        items: lines.map((l) => ({ itemTypeId: l.item.itemTypeId, qty: l.qty, unitPrice: l.unitPrice })),
+        items: lines.map(lineBody),
         paidAmount: r.paid > 0 ? r.paid : undefined,
         paymentMethod: r.paid > 0 ? tender.method : undefined,
         bankAmount: r.paid > 0 && "bankAmount" in tender ? tender.bankAmount : undefined,
         bank: r.paid > 0 ? tender.bank : undefined,
         notes: r.note || undefined,
+        saleDate: backdateIso(),
       });
+      resetToToday();
+      say(`${lines.reduce((a, l) => a + l.qty, 0)} ထည် ရောင်းပြီးပါပြီ`);
+      invalidate(`${shop}.stock`);
+      invalidate(`${shop}.customers`);
       setDone({
         id: sale.id,
         buyer: buyerName(buyer),
@@ -126,7 +136,6 @@ export default function SellScreen() {
     >
       {step === "buyer" && (
         <BuyerStep
-          shop={shop}
           onPick={(b) => {
             setBuyer(b);
             setKind(b.type === "walkin" ? "RETAIL" : b.type === "customer" ? b.customer.defaultKind : "WHOLESALE");
@@ -138,19 +147,21 @@ export default function SellScreen() {
         <>
           <Card>
             <Row style={{ justifyContent: "space-between" }}>
-              <T tone="muted">ဝယ်သူ</T>
               <T bold lines={1} style={{ flexShrink: 1 }}>
                 {buyerName(buyer)}
               </T>
+              <View style={{ paddingHorizontal: 10, paddingVertical: 2, borderRadius: 10, backgroundColor: color.lineSoft }}>
+                <T size="small" bold tone="muted">
+                  {kind === "WHOLESALE" ? "လက်ကား" : "လက်လီ"}
+                </T>
+              </View>
             </Row>
           </Card>
           <ItemsStep
             shop={shop}
             kind={kind}
-            onKind={setKind}
             lines={lines}
             onLines={setLines}
-            canChangeKind={buyer.type !== "walkin"}
             onCartView={setInCart}
           />
         </>

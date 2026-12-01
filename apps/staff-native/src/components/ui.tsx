@@ -20,6 +20,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChevronLeft, type LucideIcon } from "lucide-react-native";
 import { color, height, maxWidth, nums, radius, space, text } from "@/lib/theme";
+import { StatusBars } from "./status-bars";
 
 /* ── Text ─────────────────────────────────────────────────────────── */
 
@@ -106,6 +107,7 @@ export function Screen({
             </View>
           </View>
         ))}
+      <StatusBars />
       {scroll ? (
         <ScrollView
           style={{ flex: 1 }}

@@ -36,13 +36,13 @@ function methodOf(method: string | undefined, bank?: string | null): string {
 }
 
 /** Today's sales, money received and expenses for the active shop, reloaded each time the screen is shown. */
-export function useToday() {
+export function useToday(ymd?: string) {
   const [data, setData] = useState<Today | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
-    const { from, to } = todayRange();
+    const { from, to } = todayRange(ymd);
     try {
       const [sales, payments, expenses] = await Promise.all([
         api.get<Page<Sale>>(`/sales?fromDate=${encodeURIComponent(from)}&toDate=${encodeURIComponent(to)}&limit=500`),
@@ -99,7 +99,7 @@ export function useToday() {
     } catch (e) {
       setError(errorText(e));
     }
-  }, []);
+  }, [ymd]);
 
   useFocusEffect(
     useCallback(() => {

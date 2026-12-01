@@ -1,108 +1,58 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
-import { ChevronRight, Search, UserPlus, UserRound, Users } from "lucide-react-native";
-import { Button, Card, Empty, ErrorBox, Field, ListRow, Loading, Section, T } from "@/components/ui";
+import { BookUser, ChevronRight, UserPlus, UserRound, Users } from "lucide-react-native";
+import { CustomerList } from "@/components/customer-picker";
+import { Button, Card, ErrorBox, Field, ListRow, Section, T } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
-import { num } from "@/lib/format";
-import { color, space } from "@/lib/theme";
-import type { Customer, Page } from "@/lib/types";
+import { useAuth } from "@/lib/auth";
+import { invalidate } from "@/lib/cache";
+import { dateOf, num } from "@/lib/format";
+import { color, radius, space } from "@/lib/theme";
+import type { Customer } from "@/lib/types";
 import type { Buyer } from "./types";
 
-// One list per shop for the session; reopening the sell screen does not refetch.
-const cache = new Map<string, Customer[]>();
+interface Similar extends Customer {
+  lastSaleAt: string | null;
+  salesCount: number;
+}
 
-/** Step 1 — who is buying. */
-export function BuyerStep({ shop, onPick }: { shop: string; onPick: (b: Buyer) => void }) {
-  const [all, setAll] = useState<Customer[] | null>(cache.get(shop) ?? null);
-  const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
-  const [newMode, setNewMode] = useState(false);
-  const [newName, setNewName] = useState("");
+/** A new name: warn when it looks like someone already in the list. */
+function NewBuyer({ onPick, onBack }: { onPick: (b: Buyer) => void; onBack: () => void }) {
+  const [name, setName] = useState("");
+  const [similar, setSimilar] = useState<Similar[]>([]);
 
   useEffect(() => {
-    let alive = true;
-    api
-      .get<Page<Customer>>("/customers?limit=1000")
-      .then((p) => {
-        if (!alive) return;
-        cache.set(shop, p.data);
-        setAll(p.data);
-      })
-      .catch((e) => alive && !cache.get(shop) && setError(errorText(e)));
-    return () => {
-      alive = false;
-    };
-  }, [shop]);
-
-  const shown = useMemo(() => {
-    const list = all ?? [];
-    const q = query.trim().normalize("NFC").toLowerCase();
-    const hits = q
-      ? list.filter((c) => c.name.normalize("NFC").toLowerCase().includes(q) || (c.contact ?? "").includes(q))
-      : // No search: people who owe first (most repeat buyers), then the rest by name.
-        [...list].sort((a, b) => (b.balance > 0 ? 1 : 0) - (a.balance > 0 ? 1 : 0) || a.name.localeCompare(b.name));
-    return hits.slice(0, 40);
-  }, [all, query]);
-
-  if (newMode) {
-    return (
-      <View style={{ gap: space.l }}>
-        <Field label="ဝယ်သူ အမည်" value={newName} onChangeText={setNewName} autoFocus placeholder="ဥပမာ — ဦးအောင်မြင့် (မန္တလေး)" />
-        <T size="small" tone="muted">
-          အရောင်း သိမ်းတဲ့အခါ ဒီအမည်နဲ့ ဝယ်သူ အသစ် သိမ်းပေးပါမယ်။ အကြွေး တင်လို့ ရပါတယ်။
-        </T>
-        <Button label="ရှေ့ဆက်" disabled={!newName.trim()} onPress={() => onPick({ type: "new", name: newName.trim() })} />
-        <Button label="နောက်ပြန်" variant="secondary" onPress={() => setNewMode(false)} />
-      </View>
-    );
-  }
+    const q = name.trim();
+    if (q.length < 2) {
+      setSimilar([]);
+      return;
+    }
+    const t = setTimeout(() => {
+      api
+        .get<Similar[]>(`/customers/similar?name=${encodeURIComponent(q)}`)
+        .then(setSimilar)
+        .catch(() => setSimilar([])); // offline: creating still works
+    }, 300);
+    return () => clearTimeout(t);
+  }, [name]);
 
   return (
     <View style={{ gap: space.l }}>
-      <Card padded={false}>
-        <ListRow
-          icon={UserRound}
-          iconTone="neutral"
-          title="လမ်းသွား ဝယ်သူ"
-          sub="တစ်ခါတည်း ဝယ်သူ · ငွေအပြည့် ချေ"
-          onPress={() => onPick({ type: "walkin" })}
-          right={<ChevronRight size={18} color={color.faint} />}
-        />
-        <ListRow
-          icon={UserPlus}
-          iconTone="accent"
-          title="ဝယ်သူ အသစ်"
-          sub="အမည် ရိုက်ပြီး သိမ်းမယ်"
-          last
-          onPress={() => setNewMode(true)}
-          right={<ChevronRight size={18} color={color.faint} />}
-        />
-      </Card>
-
-      <Section label="ဝယ်သူ ရှာမယ်">
-        <View>
-          <Field value={query} onChangeText={setQuery} placeholder="အမည် သို့မဟုတ် ဖုန်း" autoCorrect={false} style={{ paddingLeft: 42 }} />
-          <View style={{ position: "absolute", left: 14, top: 14 }} pointerEvents="none">
-            <Search size={20} color={color.faint} />
-          </View>
-        </View>
-        <ErrorBox message={error} />
-        {!all && !error ? (
-          <Loading />
-        ) : shown.length === 0 ? (
-          <Card>
-            <Empty>မတွေ့ပါ။ «ဝယ်သူ အသစ်» နဲ့ ထည့်နိုင်ပါတယ်။</Empty>
-          </Card>
-        ) : (
+      <Field label="ဝယ်သူ အမည်" value={name} onChangeText={setName} autoFocus maxLength={100} placeholder="ဥပမာ — ဦးအောင်မြင့် (မန္တလေး)" />
+      {similar.length > 0 && (
+        <View style={{ gap: space.s, padding: space.m, borderRadius: radius.m, backgroundColor: color.warnSoft }}>
+          <T bold tone="warn">
+            စာရင်းထဲ ရှိပြီးသားလား? မှန်တာကို နှိပ်ပါ
+          </T>
           <Card padded={false}>
-            {shown.map((c, i) => (
+            {similar.map((c, i) => (
               <ListRow
                 key={c.id}
                 icon={Users}
                 iconTone={c.balance > 0 ? "danger" : "neutral"}
                 title={c.name}
-                sub={c.contact ?? (c.defaultKind === "RETAIL" ? "လက်လီ" : "လက်ကား")}
-                last={i === shown.length - 1}
+                sub={[c.contact, c.lastSaleAt ? `နောက်ဆုံးဝယ် ${dateOf(c.lastSaleAt)}` : "မဝယ်ရသေး"].filter(Boolean).join(" · ")}
+                last={i === similar.length - 1}
                 onPress={() => onPick({ type: "customer", customer: c })}
                 right={
                   c.balance > 0 ? (
@@ -114,7 +64,65 @@ export function BuyerStep({ shop, onPick }: { shop: string; onPick: (b: Buyer) =
               />
             ))}
           </Card>
-        )}
+        </View>
+      )}
+      <Button
+        label={similar.length > 0 ? "ဒီထဲမှာ မပါ — ဝယ်သူ အသစ် သိမ်းမယ်" : "ဝယ်သူ အသစ် သိမ်းမယ်"}
+        variant={similar.length > 0 ? "secondary" : "primary"}
+        disabled={!name.trim()}
+        onPress={() => onPick({ type: "new", name: name.trim() })}
+      />
+      <Button label="တစ်ခါတည်း ဝယ်သူ (ငွေအပြည့်ချေ)" variant="secondary" disabled={!name.trim()} onPress={() => onPick({ type: "walkin", name: name.trim() })} />
+      <T size="small" tone="muted">
+        «သိမ်းမယ်» ဆိုရင် နောက်တစ်ခါ ပြန်ရွေးလို့ရပြီး အကြွေး တင်လို့ ရပါတယ်။ «တစ်ခါတည်း» ဆိုရင် မသိမ်းဘဲ ငွေအပြည့် ချေရပါတယ်။
+      </T>
+      <Button label="နောက်ပြန်" variant="secondary" size="control" onPress={onBack} />
+    </View>
+  );
+}
+
+/** Step 1 — who is buying. */
+export function BuyerStep({ onPick }: { onPick: (b: Buyer) => void }) {
+  const { shop } = useAuth();
+  const [newMode, setNewMode] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Pick from the phone's contacts: finds the customer by phone, or creates one.
+  async function fromContacts() {
+    setError(null);
+    setImporting(true);
+    try {
+      // Loaded on demand so screens never fail on a build without the contacts module.
+      const { Contact } = await import("expo-contacts");
+      const contact = await Contact.presentPicker();
+      if (!contact) return;
+      const [name, phones] = await Promise.all([contact.getFullName(), contact.getPhones()]);
+      const phone = phones.map((p) => (p as { number?: string }).number ?? "").find(Boolean) ?? "";
+      if (!name.trim() && !phone) return;
+      const c = await api.post<Customer>("/customers/from-contact", { name: name.trim() || phone, contact: phone || undefined });
+      invalidate(`${shop}.customers`);
+      onPick({ type: "customer", customer: c });
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  if (newMode) return <NewBuyer onPick={onPick} onBack={() => setNewMode(false)} />;
+
+  const chevron = <ChevronRight size={18} color={color.faint} />;
+  return (
+    <View style={{ gap: space.l }}>
+      <Card padded={false}>
+        <ListRow icon={UserRound} iconTone="neutral" title="လမ်းသွား ဝယ်သူ" sub="တစ်ခါတည်း ဝယ်သူ · ငွေအပြည့် ချေ" onPress={() => onPick({ type: "walkin" })} right={chevron} />
+        <ListRow icon={UserPlus} title="ဝယ်သူ အသစ်" sub="အမည် ရိုက်ပြီး ထည့်မယ်" onPress={() => setNewMode(true)} right={chevron} />
+        <ListRow icon={BookUser} iconTone="info" title={importing ? "ဖုန်းစာအုပ် ဖွင့်နေပါတယ်..." : "ဖုန်းစာအုပ်ထဲက ရွေးမယ်"} sub="ဖုန်းနံပါတ်နဲ့ ရှာပြီး မရှိရင် အသစ်ထည့်မယ်" last onPress={importing ? undefined : fromContacts} right={chevron} />
+      </Card>
+      <ErrorBox message={error} />
+      <Section label="ဝယ်သူ ရှာမယ်">
+        <CustomerList onPick={(c) => onPick({ type: "customer", customer: c })} />
       </Section>
     </View>
   );

@@ -80,8 +80,40 @@ export function ReceiptCard({ r }: { r: ReceiptData }) {
         </View>
       ))}
 
+      {r.returnedLines.length > 0 && (
+        <>
+          <View style={[s.head, { borderBottomWidth: 1 }]}>
+            <T size="small" bold>
+              ပြန်အမ်းပစ္စည်း
+            </T>
+          </View>
+          {r.returnedLines.map((l, i) => (
+            <View key={`r${i}`} style={s.row}>
+              <T size="small" tone="muted" style={{ flex: 1 }}>
+                {l.label}
+              </T>
+              <T size="small" tone="muted" num style={s.colQty}>
+                −{n(l.qty)}
+              </T>
+              <T size="small" tone="muted" num style={s.col}>
+                {n(l.unitPrice)}
+              </T>
+              <T size="small" tone="muted" num style={s.col}>
+                −{n(l.lineTotal)}
+              </T>
+            </View>
+          ))}
+        </>
+      )}
+
       <View style={s.totals}>
         <View style={s.grand}>{line("စုစုပေါင်း", n(r.total), { bold: true })}</View>
+        {r.returnedTotal > 0 && (
+          <>
+            {line("ပြန်အမ်း", `−${n(r.returnedTotal)}`)}
+            {line("အသားတင်", n(r.total - r.returnedTotal), { bold: true })}
+          </>
+        )}
         {r.paidCash > 0 && r.paidBank > 0 ? (
           <>
             {line("ပေးပြီး · ငွေသား", n(r.paidCash))}
@@ -94,12 +126,21 @@ export function ReceiptCard({ r }: { r: ReceiptData }) {
           )
         )}
         {r.debtPaid > 0 && line("ကြွေးဟောင်း ဆပ်ငွေ", n(r.debtPaid))}
+        {r.refunded > 0 && line("ငွေပြန်အမ်း", `−${n(r.refunded)}`)}
         {r.remaining > 0 && line("ကျန်ငွေ", n(r.remaining), { bold: true, tone: "danger" })}
+        {r.credit > 0 && line("ဆိုင်လက်ကျန်", n(r.credit), { bold: true })}
       </View>
       {!!r.notes && (
         <T size="small" tone="muted" style={{ marginTop: space.s }}>
           မှတ်ချက်: {r.notes}
         </T>
+      )}
+      {r.voided && (
+        <View style={s.void}>
+          <T bold tone="danger" center>
+            ပယ်ဖျက်ထားသည်
+          </T>
+        </View>
       )}
       <T size="small" center style={{ marginTop: space.m }}>
         {r.shop.footer}
@@ -116,4 +157,5 @@ const s = StyleSheet.create({
   col: { width: 72, textAlign: "right" },
   totals: { marginTop: space.m, marginLeft: "30%", gap: 2 },
   grand: { borderTopWidth: 2, borderTopColor: color.ink, paddingTop: 4 },
+  void: { marginTop: space.m, borderWidth: 2, borderColor: color.danger, borderRadius: 8, padding: 4 },
 });

@@ -21,7 +21,7 @@ export function ActivityList({ items }: { items: Activity[] }) {
           title={a.title}
           sub={a.sub}
           last={i === items.length - 1}
-          onPress={a.saleId ? () => router.push(`/receipt/${a.saleId}`) : undefined}
+          onPress={a.saleId ? () => router.push(`/sales/${a.saleId}`) : undefined}
           right={
             <View style={{ alignItems: "flex-end" }}>
               <T bold num tone={a.kind === "expense" ? "warn" : "ink"}>

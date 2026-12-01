@@ -1,10 +1,12 @@
-import { Linking, Pressable, View } from "react-native";
+import { Alert, Platform, ScrollView, View } from "react-native";
+import { router, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Banknote,
   Check,
   ChevronRight,
   ClipboardList,
+  History,
   LogOut,
   Moon,
   Package,
@@ -13,29 +15,55 @@ import {
   Sparkles,
   Store,
   Truck,
+  UserRound,
   type LucideIcon,
 } from "lucide-react-native";
+import { StatusBars } from "@/components/status-bars";
 import { Card, ListRow, Section, T } from "@/components/ui";
-import { WEB_BASE } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { color, maxWidth, space } from "@/lib/theme";
-import { ScrollView } from "react-native";
-import { router } from "expo-router";
 
-/** Screens the app does not have yet open the same page on the website. */
-const WEB_LINKS: { label: string; path: string; icon: LucideIcon }[] = [
-  { label: "အကြွေးစာရင်း", path: "/staff/debts", icon: ClipboardList },
-  { label: "ဆိုင်ပို့", path: "/staff/transfer", icon: Truck },
-  { label: "အလိပ်ဖြတ်", path: "/staff/cut", icon: Scissors },
-  { label: "အရည်အသွေး မြင့်", path: "/staff/wash", icon: Sparkles },
-  { label: "ဆိုင် လက်ကျန်", path: "/staff/stock", icon: Package },
-  { label: "ဆိုင်သိမ်း (နေ့စာရင်းပိတ်)", path: "/staff/close", icon: Moon },
+const HISTORIES: { label: string; href: Href; icon: LucideIcon }[] = [
+  { label: "ငွေလက်ခံ မှတ်တမ်း", href: "/receive-history", icon: Banknote },
+  { label: "ပစ္စည်းပို့ မှတ်တမ်း", href: "/transfers", icon: Truck },
+  { label: "အလိပ်ဖြတ် မှတ်တမ်း", href: "/cuts", icon: Scissors },
+  { label: "အရည်အသွေး မြင့် မှတ်တမ်း", href: "/washes", icon: Sparkles },
+  { label: "စတော့ လှုပ်ရှားမှု", href: "/movements", icon: History },
 ];
+
+const ACTIONS: { label: string; href: Href; icon: LucideIcon }[] = [
+  { label: "ငွေလက်ခံ", href: "/receive", icon: Banknote },
+  { label: "ကုန်ကျစရိတ်", href: "/expense", icon: ReceiptText },
+  { label: "အကြွေးစာရင်း", href: "/debts", icon: ClipboardList },
+  { label: "ဆိုင်ပို့", href: "/transfer", icon: Truck },
+  { label: "အလိပ်ဖြတ်", href: "/cut", icon: Scissors },
+  { label: "အရည်အသွေး မြင့်", href: "/wash", icon: Sparkles },
+  { label: "လက်ကျန်", href: "/stock", icon: Package },
+  { label: "ဆိုင်သိမ်း", href: "/close", icon: Moon },
+];
+
+const ROLE: Record<string, string> = { admin: "Admin", staff: "ဆိုင်ဝန်ထမ်း", manager: "မန်နေဂျာ" };
 
 export default function MoreScreen() {
   const insets = useSafeAreaInsets();
   const { user, shop, shops, switchShop, logout } = useAuth();
-  const chevron = <ChevronRight size={18} color={color.faint} strokeWidth={2} />;
+  const chevron = <ChevronRight size={18} color={color.faint} />;
+
+  function confirmLogout() {
+    if (Platform.OS === "web") return void logout();
+    Alert.alert("အကောင့်က ထွက်မလား?", undefined, [
+      { text: "မထွက်တော့ပါ", style: "cancel" },
+      { text: "ထွက်မယ်", style: "destructive", onPress: logout },
+    ]);
+  }
+
+  const list = (items: { label: string; href: Href; icon: LucideIcon }[]) => (
+    <Card padded={false}>
+      {items.map((l, i) => (
+        <ListRow key={l.label} icon={l.icon} iconTone="neutral" title={l.label} last={i === items.length - 1} onPress={() => router.push(l.href)} right={chevron} />
+      ))}
+    </Card>
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: insets.top }}>
@@ -44,6 +72,7 @@ export default function MoreScreen() {
           <T size="title">နောက်ထပ်</T>
         </View>
       </View>
+      <StatusBars />
       <ScrollView>
         <View style={{ width: "100%", maxWidth, alignSelf: "center", padding: space.l, gap: space.l }}>
           {shops.length > 1 && (
@@ -55,6 +84,7 @@ export default function MoreScreen() {
                     icon={Store}
                     iconTone={sh.key === shop ? "accent" : "neutral"}
                     title={sh.name}
+                    sub={sh.sandbox ? "စမ်းသပ် ဆိုင်" : undefined}
                     selected={sh.key === shop}
                     last={i === shops.length - 1}
                     onPress={() => switchShop(sh.key)}
@@ -64,40 +94,17 @@ export default function MoreScreen() {
               </Card>
             </Section>
           )}
-
-          <Section label="ငွေ">
-            <Card padded={false}>
-              <ListRow icon={Banknote} title="ငွေလက်ခံ" onPress={() => router.push("/receive")} right={chevron} />
-              <ListRow icon={ReceiptText} title="ကုန်ကျစရိတ်" last onPress={() => router.push("/expense")} right={chevron} />
-            </Card>
-          </Section>
-
-          <Section label="website မှာ ဖွင့်မယ် (app ထဲ မကြာခင် ထည့်ပါမယ်)">
-            <Card padded={false}>
-              {WEB_LINKS.map((l, i) => (
-                <ListRow
-                  key={l.path}
-                  icon={l.icon}
-                  iconTone="neutral"
-                  title={l.label}
-                  last={i === WEB_LINKS.length - 1}
-                  onPress={() => Linking.openURL(`${WEB_BASE}${l.path}`)}
-                  right={chevron}
-                />
-              ))}
-            </Card>
-          </Section>
-
+          <Section label="မှတ်တမ်းများ">{list(HISTORIES)}</Section>
+          <Section label="လုပ်ဆောင်ချက်များ">{list(ACTIONS)}</Section>
           <Section label="အကောင့်">
             <Card padded={false}>
-              <ListRow icon={LogOut} iconTone="danger" title="ထွက်မယ်" sub={user?.displayName ?? user?.username} last onPress={logout} />
+              <ListRow icon={UserRound} iconTone="neutral" title={user?.displayName ?? user?.username ?? ""} sub={`@${user?.username} · ${(user?.roles ?? []).map((r) => ROLE[r] ?? r).join(", ")}`} />
+              <ListRow icon={LogOut} iconTone="danger" title="ထွက်မယ်" last onPress={confirmLogout} />
             </Card>
           </Section>
-          <Pressable disabled>
-            <T size="small" tone="muted" center>
-              LGY app 0.2.0
-            </T>
-          </Pressable>
+          <T size="small" tone="muted" center>
+            LGY app 0.4.0
+          </T>
         </View>
       </ScrollView>
     </View>

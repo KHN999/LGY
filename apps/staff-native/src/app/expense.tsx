@@ -1,13 +1,17 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { router } from "expo-router";
-import { CircleCheck } from "lucide-react-native";
+import { router, useFocusEffect } from "expo-router";
+import { ReceiptText } from "lucide-react-native";
 import { AmountInput } from "@/components/amount-input";
 import { DEFAULT_PAY, PayMethodPicker, payFields, payProblem, type PayChoice } from "@/components/pay-method";
-import { Button, Chip, ErrorBox, Field, Loading, Row, Screen, Section, T } from "@/components/ui";
+import { Button, Card, Chip, Empty, ErrorBox, Field, ListRow, Loading, Notice, Row, Screen, Section, T } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
-import { ks } from "@/lib/format";
+import { useAuth } from "@/lib/auth";
+import { useCachedGet } from "@/lib/cache";
+import { BANK_LABEL, ks, num, timeOf, todayRange } from "@/lib/format";
+import { useStaffDate, ymdLabel } from "@/lib/staff-date";
 import { color, radius, space } from "@/lib/theme";
+import type { ExpenseRow } from "@/lib/types";
 
 interface Category {
   id: number;
@@ -15,9 +19,18 @@ interface Category {
   labelMy: string;
 }
 
-/** A day-to-day expense paid by staff. */
+interface Expense extends ExpenseRow {
+  bank?: string | null;
+  paidTo: string | null;
+  paidToEmployee: { name: string } | null;
+  paidToDriver: { name: string } | null;
+}
+
+/** Day-to-day spending. Stays open after saving so several can be entered in a row. */
 export default function ExpenseScreen() {
-  const [cats, setCats] = useState<Category[] | null>(null);
+  const { shop } = useAuth();
+  const { ymd, isToday, backdateIso } = useStaffDate();
+  const { data: cats } = useCachedGet<Category[]>("/expenses/categories", `${shop}.expenseCats`);
   const [catId, setCatId] = useState<number | null>(null);
   const [amount, setAmount] = useState(0);
   const [pay, setPay] = useState<PayChoice>(DEFAULT_PAY);
@@ -25,23 +38,28 @@ export default function ExpenseScreen() {
   const [paidTo, setPaidTo] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<number | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [list, setList] = useState<Expense[] | null>(null);
 
-  useEffect(() => {
-    api
-      .get<Category[]>("/expenses/categories")
-      .then((c) => {
-        setCats(c);
-        // "Other" fits most small daily spending.
-        setCatId((cur) => cur ?? (c.find((x) => x.key === "misc") ?? c[0])?.id ?? null);
-      })
-      .catch((e) => setError(errorText(e)));
-  }, []);
+  // "Other" fits most small daily spending.
+  const chosen = catId ?? (cats?.find((c) => c.key === "misc") ?? cats?.[0])?.id ?? null;
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  const loadList = useCallback(async () => {
+    const r = todayRange(ymd);
+    try {
+      setList(await api.get<Expense[]>(`/expenses?from=${encodeURIComponent(r.from)}&to=${encodeURIComponent(r.to)}`));
+    } catch {
+      /* the form still works */
+    }
+  }, [ymd]);
+  useFocusEffect(
+    useCallback(() => {
+      loadList();
+    }, [loadList]),
+  );
 
   async function save() {
-    if (!catId || amount <= 0) return;
+    if (!chosen || amount <= 0) return;
     const problem = payProblem(amount, pay);
     if (problem) return setError(problem);
     setSaving(true);
@@ -49,14 +67,20 @@ export default function ExpenseScreen() {
     try {
       const f = payFields(amount, pay);
       await api.post("/expenses", {
-        categoryId: catId,
+        categoryId: chosen,
         amount,
         method: f.method,
         bank: f.bank,
+        expenseDate: backdateIso(),
         notes: notes.trim() || undefined,
         paidTo: paidTo.trim() || undefined,
       });
-      setDone(amount);
+      setSaved(`${cats?.find((c) => c.id === chosen)?.labelMy ?? ""} ${ks(amount)} သိမ်းပြီးပါပြီ`);
+      setAmount(0);
+      setNotes("");
+      setPaidTo("");
+      setPay(DEFAULT_PAY);
+      loadList();
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -64,45 +88,21 @@ export default function ExpenseScreen() {
     }
   }
 
-  if (done !== null) {
-    return (
-      <Screen
-        title="ကုန်ကျစရိတ်"
-        footer={
-          <Row gap={space.m}>
-            <Button label="ပင်မသို့" variant="secondary" onPress={close} style={{ flex: 1 }} />
-            <Button
-              label="ထပ်ထည့်မယ်"
-              onPress={() => {
-                setDone(null);
-                setAmount(0);
-                setNotes("");
-                setPaidTo("");
-                setPay(DEFAULT_PAY);
-              }}
-              style={{ flex: 1 }}
-            />
-          </Row>
-        }
-      >
-        <View style={{ alignItems: "center", gap: space.s, paddingTop: space.l }}>
-          <CircleCheck size={64} color={color.accent} strokeWidth={1.6} />
-          <T size="title">{ks(done)} သိမ်းပြီးပါပြီ</T>
-          <T tone="muted">{cats?.find((c) => c.id === catId)?.labelMy}</T>
-        </View>
-      </Screen>
-    );
-  }
-
+  const total = (list ?? []).reduce((a, e) => a + e.amount, 0);
   return (
-    <Screen title="ကုန်ကျစရိတ်" onBack={close}>
+    <Screen
+      title="ကုန်ကျစရိတ်"
+      onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+      footer={<Button label="သိမ်းမယ်" disabled={amount <= 0 || !chosen} loading={saving} onPress={save} />}
+    >
+      {saved && <Notice>{saved}</Notice>}
       <Section label="အမျိုးအစား">
         {!cats ? (
           <Loading />
         ) : (
           <View style={s.grid}>
             {cats.map((c) => {
-              const on = c.id === catId;
+              const on = c.id === chosen;
               return (
                 <Pressable
                   key={c.id}
@@ -121,10 +121,10 @@ export default function ExpenseScreen() {
         )}
       </Section>
       <Section label="ပမာဏ">
-        <AmountInput label="ပမာဏ" value={amount} onChange={setAmount} />
+        <AmountInput label="ပမာဏ" value={amount} onChange={(v) => { setAmount(v); setSaved(null); }} />
         <Row style={{ flexWrap: "wrap" }}>
-          {[1000, 2000, 5000, 10000, 20000].map((v) => (
-            <Chip key={v} label={v.toLocaleString("en-US")} on={amount === v} onPress={() => setAmount(v)} />
+          {[1000, 2000, 5000, 10000, 20000, 50000].map((v) => (
+            <Chip key={v} label={num(v)} on={amount === v} onPress={() => { setAmount(v); setSaved(null); }} />
           ))}
         </Row>
       </Section>
@@ -134,7 +134,45 @@ export default function ExpenseScreen() {
       <Field label="ဘာအတွက်လဲ (မထည့်လည်းရ)" value={notes} onChangeText={setNotes} maxLength={500} placeholder="ဥပမာ — ရေသန့် ၂ ဘူး" />
       <Field label="ဘယ်သူ့ကို ပေးလဲ (မထည့်လည်းရ)" value={paidTo} onChangeText={setPaidTo} maxLength={150} />
       <ErrorBox message={error} />
-      <Button label="သိမ်းမယ်" disabled={amount <= 0 || !catId} loading={saving} onPress={save} />
+
+      <Section
+        label={isToday ? "ဒီနေ့ ထည့်ထားတာ" : `${ymdLabel(ymd)} ထည့်ထားတာ`}
+        right={
+          <T size="label" bold tone="warn" num>
+            {ks(total)}
+          </T>
+        }
+      >
+        {!list ? (
+          <Loading />
+        ) : list.length === 0 ? (
+          <Card>
+            <Empty>မရှိသေးပါ</Empty>
+          </Card>
+        ) : (
+          <Card padded={false}>
+            {list.map((e, i) => {
+              const who = e.paidToEmployee?.name ?? e.paidToDriver?.name ?? e.paidTo;
+              const method = e.method === "BANK_TRANSFER" ? `ဘဏ်လွှဲ${e.bank ? ` · ${BANK_LABEL[e.bank] ?? e.bank}` : ""}` : "ငွေသား";
+              return (
+                <ListRow
+                  key={e.id}
+                  icon={ReceiptText}
+                  iconTone="warn"
+                  title={`${e.category.labelMy}${who ? ` · ${who}` : ""}`}
+                  sub={[timeOf(e.expenseDate), method, e.notes].filter(Boolean).join(" · ")}
+                  last={i === list.length - 1}
+                  right={
+                    <T bold num tone="warn">
+                      {num(e.amount)}
+                    </T>
+                  }
+                />
+              );
+            })}
+          </Card>
+        )}
+      </Section>
     </Screen>
   );
 }

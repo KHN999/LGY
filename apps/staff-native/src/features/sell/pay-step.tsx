@@ -66,7 +66,7 @@ export function PayStep({
         {lines.map((l, i) => (
           <Row key={i} style={{ justifyContent: "space-between", marginTop: space.s }}>
             <T lines={1} style={{ flexShrink: 1 }}>
-              {l.item.labelMy} · {num(l.qty)} × {num(l.unitPrice)}
+              {l.label} · {num(l.qty)} × {num(l.unitPrice)}
             </T>
             <T num>{num(l.qty * l.unitPrice)}</T>
           </Row>
@@ -109,8 +109,14 @@ export function PayStep({
           {canOwe && (
             <Row style={{ marginTop: space.m, flexWrap: "wrap" }}>
               <Chip label="အပြည့်" on={paid === total} onPress={() => setPaid(total)} />
+              {Math.round(total / 2) > 0 && <Chip label={`တစ်ဝက် ${num(Math.round(total / 2))}`} on={paid === Math.round(total / 2)} onPress={() => setPaid(Math.round(total / 2))} />}
+              {[50_000, 100_000, 500_000]
+                .filter((v) => v < maxPay && v !== total)
+                .map((v) => (
+                  <Chip key={v} label={num(v)} on={paid === v} onPress={() => setPaid(v)} />
+                ))}
+              {oldDebt > 0 && <Chip label={`ကြွေးပါ အကုန် ${num(maxPay)}`} on={paid === maxPay} onPress={() => setPaid(maxPay)} />}
               <Chip label="အကြွေး (မပေးသေး)" on={paid === 0} onPress={() => setPaid(0)} />
-              {oldDebt > 0 && <Chip label="ကြွေးပါ အကုန်ဆပ်" on={paid === maxPay} onPress={() => setPaid(maxPay)} />}
             </Row>
           )}
           {walkin && (

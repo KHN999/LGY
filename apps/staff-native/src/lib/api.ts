@@ -41,10 +41,18 @@ export async function setShop(s: string | null) {
   await store.set(SHOP_KEY, s);
 }
 
+export interface ErrorBody {
+  message?: string | string[];
+  /** Machine-readable reason, e.g. "DAY_CLOSED". */
+  code?: string;
+  day?: string;
+}
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
     message: string,
+    public readonly body?: ErrorBody,
   ) {
     super(message);
   }
@@ -52,6 +60,23 @@ export class ApiError extends Error {
 
 /** Shown when the phone has no connection. */
 export const OFFLINE_MESSAGE = "အင်တာနက် မရပါ။ ခဏနေ ပြန်ကြိုးစားပါ။";
+
+/* Connection state: flips to offline when a request cannot reach the server
+   and back as soon as one succeeds. Screens read it with useOnline(). */
+let online = true;
+const listeners = new Set<() => void>();
+function setOnline(v: boolean) {
+  if (v === online) return;
+  online = v;
+  listeners.forEach((l) => l());
+}
+export const connection = {
+  subscribe(l: () => void) {
+    listeners.add(l);
+    return () => listeners.delete(l);
+  },
+  get: () => online,
+};
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response;
@@ -66,17 +91,20 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
+    setOnline(false);
     throw new ApiError(0, OFFLINE_MESSAGE);
   }
+  setOnline(true);
   if (!res.ok) {
     let msg = `${res.status}`;
+    let body: ErrorBody | undefined;
     try {
-      const j = await res.json();
-      if (j?.message) msg = Array.isArray(j.message) ? j.message.join(", ") : String(j.message);
+      body = (await res.json()) as ErrorBody;
+      if (body?.message) msg = Array.isArray(body.message) ? body.message.join(", ") : String(body.message);
     } catch {
       /* not JSON */
     }
-    throw new ApiError(res.status, msg);
+    throw new ApiError(res.status, msg, body);
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
@@ -85,6 +113,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 export const api = {
   get: <T>(path: string) => request<T>("GET", path),
   post: <T>(path: string, body?: unknown) => request<T>("POST", path, body ?? {}),
+  patch: <T>(path: string, body?: unknown) => request<T>("PATCH", path, body ?? {}),
 };
 
 export function errorText(e: unknown): string {

@@ -4,6 +4,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { StaffDateProvider } from "@/lib/staff-date";
 import { color } from "@/lib/theme";
 
 SplashScreen.preventAutoHideAsync();
@@ -21,7 +22,7 @@ function Navigator() {
         <Stack.Screen name="sell" options={{ gestureEnabled: false }} />
         <Stack.Screen name="receive" />
         <Stack.Screen name="expense" />
-        <Stack.Screen name="receipt/[id]" />
+        <Stack.Screen name="sales/[id]/index" />
       </Stack.Protected>
       <Stack.Protected guard={!user}>
         <Stack.Screen name="login" />
@@ -34,8 +35,10 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <StatusBar style="dark" />
-        <Navigator />
+        <StaffDateProvider>
+          <StatusBar style="dark" />
+          <Navigator />
+        </StaffDateProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );

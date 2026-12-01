@@ -14,9 +14,8 @@ export function yangonYmd(d: Date | string | number = Date.now()): string {
   return new Date(new Date(d).getTime() + YGN_OFFSET_MS).toISOString().slice(0, 10);
 }
 
-/** Start and end (ISO) of today in Yangon, for API date filters. */
-export function todayRange(): { from: string; to: string } {
-  const ymd = yangonYmd();
+/** Start and end (ISO) of a Yangon day (default today), for API date filters. */
+export function todayRange(ymd: string = yangonYmd()): { from: string; to: string } {
   const from = new Date(`${ymd}T00:00:00.000+06:30`);
   const to = new Date(from.getTime() + 86_400_000 - 1);
   return { from: from.toISOString(), to: to.toISOString() };
