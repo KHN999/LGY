@@ -2,7 +2,7 @@
  * The staff app's component kit. Screens are built only from these, so sizes,
  * colours and spacing stay the same everywhere.
  */
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
   type StyleProp,
+  type TextInputInstance,
   type TextInputProps,
   type TextStyle,
   type ViewStyle,
@@ -319,7 +320,7 @@ export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPr
   );
 }
 
-export function Field({ label, style, ...props }: TextInputProps & { label?: string }) {
+export function Field({ label, style, ref, ...props }: TextInputProps & { label?: string; ref?: Ref<TextInputInstance> }) {
   return (
     <View style={{ gap: space.xs }}>
       {label && (
@@ -327,7 +328,7 @@ export function Field({ label, style, ...props }: TextInputProps & { label?: str
           {label}
         </T>
       )}
-      <TextInput placeholderTextColor={color.faint} style={[s.field, style]} {...props} />
+      <TextInput ref={ref} placeholderTextColor={color.faint} style={[s.field, style]} {...props} />
     </View>
   );
 }
