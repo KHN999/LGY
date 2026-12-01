@@ -45,12 +45,25 @@ The local API must allow that origin: start it with `WEB_ORIGIN=http://localhost
 
 ## Install on staff phones
 
-Builds and over-the-air updates go through EAS (needs an Expo account):
+Expo project: `@khn122/lgy-staff`. The signing key lives on Expo's servers, so
+every build (cloud or local) is signed the same and installs over the old one.
 
 ```bash
-npx eas-cli@latest build -p android --profile preview   # installable APK link
-npx eas-cli@latest update --branch preview               # JS-only changes, no reinstall
+# Cloud build (free tier queue can be ~25 min):
+npx eas-cli@latest build -p android --profile preview
+# Local build on the Mac (~7 min). Gradle needs more memory than the default,
+# so point it at a Gradle home whose gradle.properties has
+# org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1536m
+GRADLE_USER_HOME=<that folder> JAVA_HOME=/opt/homebrew/opt/openjdk@17 \
+  npx eas-cli@latest build -p android --profile preview --local --output lgy-staff.apk
+
+# Screen/logic changes: publish an update, no reinstall (phones get it on next open)
+npx eas-cli@latest update --branch preview --message "what changed"
 ```
+
+Updates only reach APKs with the same app `version` (runtime policy `appVersion`).
+Bump `version` in app.json whenever a native module or app config changes, and
+ship a new APK for it.
 
 ## Code layout
 
