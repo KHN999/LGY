@@ -41,6 +41,9 @@ export default function SellScreen() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Done | null>(null);
+  // The cart list is showing: pin the total + next button to the bottom of the
+  // screen, away from the list's edit and delete buttons.
+  const [inCart, setInCart] = useState(false);
 
   function reset() {
     setStep("buyer");
@@ -158,7 +161,23 @@ export default function SellScreen() {
   }
 
   return (
-    <Screen title={STEP_TITLE[step]} onBack={back}>
+    <Screen
+      title={STEP_TITLE[step]}
+      onBack={back}
+      footer={
+        step === "items" && inCart ? (
+          <>
+            <Row style={{ justifyContent: "space-between" }}>
+              <T tone="muted">ပစ္စည်း {num(lines.reduce((a, l) => a + l.qty, 0))} ထည်</T>
+              <T size="title" num>
+                {ks(lines.reduce((a, l) => a + l.qty * l.unitPrice, 0))}
+              </T>
+            </Row>
+            <Button label="ရှေ့ဆက် — ငွေရှင်းမယ်" disabled={lines.length === 0} onPress={() => setStep("pay")} />
+          </>
+        ) : undefined
+      }
+    >
       {step === "buyer" && (
         <BuyerStep
           shop={shop}
@@ -186,7 +205,7 @@ export default function SellScreen() {
             lines={lines}
             onLines={setLines}
             canChangeKind={buyer.type !== "walkin"}
-            onNext={() => setStep("pay")}
+            onCartView={setInCart}
           />
         </>
       )}

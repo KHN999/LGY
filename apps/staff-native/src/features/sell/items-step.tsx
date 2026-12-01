@@ -172,7 +172,7 @@ export function ItemsStep({
   lines,
   onLines,
   canChangeKind,
-  onNext,
+  onCartView,
 }: {
   shop: string;
   kind: SaleKind;
@@ -180,12 +180,16 @@ export function ItemsStep({
   lines: CartLine[];
   onLines: (l: CartLine[]) => void;
   canChangeKind: boolean;
-  onNext: () => void;
+  /** Tells the screen when the cart list is showing, so it can pin the next button at the bottom. */
+  onCartView: (showing: boolean) => void;
 }) {
   const { rows, error } = useSellable(shop);
   const [mode, setMode] = useState<{ type: "cart" } | { type: "pick" } | { type: "edit"; item: StockRow; index: number | null }>(
     lines.length === 0 ? { type: "pick" } : { type: "cart" },
   );
+  useEffect(() => {
+    onCartView(mode.type === "cart");
+  }, [mode.type, onCartView]);
 
   if (mode.type === "edit") {
     return (
@@ -282,13 +286,6 @@ export function ItemsStep({
         {lines.length === 0 && <Empty>ပစ္စည်း မထည့်ရသေးပါ</Empty>}
       </Card>
       <Button label="ပစ္စည်း ထပ်ထည့်မယ်" icon={Plus} variant="secondary" onPress={() => setMode({ type: "pick" })} />
-      <View style={s.totalBar}>
-        <T tone="muted">ပစ္စည်း {num(lines.reduce((a, l) => a + l.qty, 0))} ထည်</T>
-        <T size="title" num>
-          {ks(lines.reduce((a, l) => a + l.qty * l.unitPrice, 0))}
-        </T>
-      </View>
-      <Button label="ရှေ့ဆက် — ငွေရှင်းမယ်" disabled={lines.length === 0} onPress={onNext} />
     </View>
   );
 }
