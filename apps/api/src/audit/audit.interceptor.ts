@@ -13,7 +13,9 @@ import { PrismaService } from "../prisma/prisma.service";
 import { getShop, isShopId, SHOP_COOKIE, type ShopId } from "../prisma/shop-context";
 import type { AuthenticatedUser } from "../auth/jwt-payload";
 import { TelegramService } from "../telegram/telegram.service";
-import { notifyText } from "../telegram/notify-text";
+import { notifyText, telegramText } from "../telegram/notify-text";
+import { PushService } from "../push/push.service";
+import { pushFromNotice } from "../push/push-text";
 
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 // Keys whose values must never be persisted (financial-safety + secrets).
@@ -257,29 +259,40 @@ export class AuditInterceptor implements NestInterceptor {
   constructor(
     private readonly prisma: PrismaService,
     private readonly telegram: TelegramService,
+    private readonly push: PushService,
   ) {}
 
-  /** Tell the Telegram group about a finished staff action. Fire-and-forget:
-   *  nothing here can slow down or fail the action itself. */
-  private notifyTelegram(info: {
+  /** Tell the Telegram group and the admins' phones about a finished staff
+   *  action. Fire-and-forget: nothing here can slow down or fail the action. */
+  private notify(info: {
     entity: string | null;
     sub: string | undefined;
     method: string;
     id: string | null;
     body: Record<string, unknown>;
     username: string | null;
+    userId: number | null;
     shop: string;
   }): void {
-    if (!this.telegram.enabled || !info.entity) return;
+    if (!info.entity) return;
+    const entity = info.entity;
     const shopId: ShopId = isShopId(info.shop) ? info.shop : "main";
-    void notifyText(
-      { ...info, entity: info.entity, shopName: getShop(shopId)?.name ?? shopId },
-      this.prisma.clientForShop(shopId),
-    )
-      .then((text) => {
-        if (text) this.telegram.notify(text);
+    void notifyText({ ...info, entity, shopName: getShop(shopId)?.name ?? shopId }, this.prisma.clientForShop(shopId))
+      .then((n) => {
+        if (!n) return;
+        if (this.telegram.enabled) this.telegram.notify(telegramText(n));
+        const p = pushFromNotice(n, { entity, id: info.id, body: info.body, shop: shopId });
+        if (p) {
+          this.push.notify({
+            topic: p.topic,
+            title: p.title,
+            body: p.body,
+            data: { shop: shopId, ...(p.url ? { url: p.url } : {}) },
+            actorId: info.userId,
+          });
+        }
       })
-      .catch((e: unknown) => this.logger.error(`telegram text failed for ${info.method} ${info.entity}: ${String(e)}`));
+      .catch((e: unknown) => this.logger.error(`notify text failed for ${info.method} ${entity}: ${String(e)}`));
   }
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
@@ -365,13 +378,14 @@ export class AuditInterceptor implements NestInterceptor {
             ? String((data as { id: number }).id)
             : undefined;
         write(res.statusCode ?? 200, true, null, summarizeFromResponse(data), respId);
-        this.notifyTelegram({
+        this.notify({
           entity,
           sub,
           method: req.method,
           id: respId ?? entityId,
           body: bodyObj,
           username: req.user?.username ?? null,
+          userId: req.user?.sub ?? null,
           shop,
         });
       }),

@@ -40,7 +40,20 @@ function tender(amount: number, method: unknown, bankAmount: unknown, bank: unkn
   return str(method) && str(method) !== "CASH" ? bankName : "ငွေသား";
 }
 
-export async function notifyText(a: ActionInfo, db: PrismaClient): Promise<string | null> {
+/** One action, before it is worded for a channel. `head` starts with an emoji. */
+export interface Notice {
+  head: string;
+  lines: string[];
+  who: string;
+  shopName: string;
+}
+
+/** The Telegram message: every line, with the 👤 footer. */
+export function telegramText(n: Notice): string {
+  return [n.head, ...n.lines, `👤 ${n.who} · ${n.shopName}`].join("\n");
+}
+
+export async function notifyText(a: ActionInfo, db: PrismaClient): Promise<Notice | null> {
   const { entity, sub, method, body } = a;
   const id = int(a.id);
   const voided = sub === "void" || sub === "cancel";
@@ -73,9 +86,12 @@ export async function notifyText(a: ActionInfo, db: PrismaClient): Promise<strin
   };
   const customerName = async (cid: unknown): Promise<string | null> =>
     int(cid) === null ? null : ((await db.customer.findUnique({ where: { id: int(cid)! }, select: { name: true } }))?.name ?? null);
-  const foot = `👤 ${a.username ?? "—"} · ${a.shopName}`;
-  const msg = (...lines: (string | null | undefined | false)[]): string =>
-    [...lines.filter((l): l is string => !!l), foot].join("\n");
+  const msg = (head: string, ...lines: (string | null | undefined | false)[]): Notice => ({
+    head,
+    lines: lines.filter((l): l is string => !!l),
+    who: a.username ?? "—",
+    shopName: a.shopName,
+  });
 
   // ── Sales ────────────────────────────────────────────────────────
   if (entity === "sales") {

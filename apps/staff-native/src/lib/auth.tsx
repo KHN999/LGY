@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { api, loadSession, setShop as saveShop, setToken } from "./api";
+import { unregisterPush } from "./push";
 import type { ShopInfo, ShopState, User } from "./types";
 
 interface AuthValue {
@@ -58,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function logout() {
+    await unregisterPush();
     try {
       await api.post("/auth/logout");
     } catch {

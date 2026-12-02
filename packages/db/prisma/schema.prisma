@@ -833,6 +833,21 @@ model Shop {
 // schema), tagged with the originating shop. Read-only in the admin app. No FK to
 // User on purpose: the trail must survive user rename/disable, so username is a
 // denormalized snapshot.
+/// A phone that receives push notifications (Expo push token). Lives in the
+/// main schema; notifications go to admins about staff actions in any shop.
+model PushDevice {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  userId    Int
+  platform  String   @default("android")
+  /// Which kinds the person wants: sale | money | stock | expense
+  topics    String[] @default(["sale", "money", "stock", "expense"])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
 model AuditLog {
   id         Int      @id @default(autoincrement())
   createdAt  DateTime @default(now())

@@ -18,6 +18,7 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react-native";
+import { PushSettings } from "@/components/push-settings";
 import { StatusBars } from "@/components/status-bars";
 import { Card, ListRow, Section, T } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -94,6 +95,7 @@ export default function MoreScreen() {
               </Card>
             </Section>
           )}
+          {user?.roles.includes("admin") && <PushSettings />}
           <Section label="မှတ်တမ်းများ">{list(HISTORIES)}</Section>
           <Section label="လုပ်ဆောင်ချက်များ">{list(ACTIONS)}</Section>
           <Section label="အကောင့်">
