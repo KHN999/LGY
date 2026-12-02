@@ -98,6 +98,8 @@ export const en = {
     viewStock: "Shop stock",
     close: "Daily close",
     expense: "Expense",
+    getApp: "Get the app",
+    getAppHint: "Download the LGY Android app",
   },
 
   wash: {

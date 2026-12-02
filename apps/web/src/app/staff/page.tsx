@@ -4,7 +4,12 @@ import type { ShopState } from "@/lib/api-client";
 import { UserMenu } from "@/components/user-menu";
 import { AppSwitchButton } from "@/components/app-switch-button";
 import { StaffDatePicker } from "@/components/staff/staff-date";
+import { Download } from "lucide-react";
 import { labels } from "@/lib/labels";
+
+/** Latest Android app (GitHub release asset; the URL never changes between versions). */
+const APK_URL =
+  process.env.NEXT_PUBLIC_STAFF_APK_URL ?? "https://github.com/KHN999/LGY/releases/latest/download/lgy-staff.apk";
 
 const actions = [
   { href: "/staff/sell", label: labels.staff.sell, icon: "🛍️", color: "bg-emerald-600" },
@@ -46,6 +51,15 @@ export default async function StaffHomePage({
       <div className="mb-6 flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{labels.staff.home}</h1>
         <div className="flex items-center gap-2">
+          <a
+            href={APK_URL}
+            title={labels.staff.getAppHint}
+            aria-label={labels.staff.getAppHint}
+            className="flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-600 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-800 hover:bg-emerald-100"
+          >
+            <Download className="h-4 w-4" aria-hidden />
+            {labels.staff.getApp}
+          </a>
           {user && <AppSwitchButton roles={user.roles} />}
           {user && <UserMenu user={user} shop={shop} shops={shopState?.shops} shopHome="/staff" />}
         </div>

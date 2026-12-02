@@ -100,6 +100,8 @@ export const my: DeepPartial<Labels> = {
     expense: "ကုန်ကျစရိတ်",
     viewStock: "ဆိုင်အထည်စာရင်း",
     close: "ဆိုင်သိမ်း",
+    getApp: "App ရယူ",
+    getAppHint: "LGY Android app ကို ဒေါင်းလုဒ်လုပ်မယ်",
   },
 
   wash: {
