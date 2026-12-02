@@ -67,7 +67,9 @@
     },
     "owner": "khn122",
     "updates": {
-      "url": "https://u.expo.dev/0977f1b5-1e5d-4ef3-b1ed-1091b50706bf"
+      "url": "https://u.expo.dev/0977f1b5-1e5d-4ef3-b1ed-1091b50706bf",
+      "fallbackToCacheTimeout": 5000,
+      "checkAutomatically": "ON_LOAD"
     },
     "runtimeVersion": {
       "policy": "appVersion"
