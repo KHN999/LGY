@@ -18,8 +18,7 @@
       "predictiveBackGestureEnabled": false,
       "runtimeVersion": {
         "policy": "appVersion"
-      },
-      "googleServicesFile": "./google-services.json"
+      }
     },
     "web": {
       "output": "single",
