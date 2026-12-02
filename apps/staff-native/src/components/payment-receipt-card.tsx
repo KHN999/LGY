@@ -1,10 +1,14 @@
-import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { useRef, useState, type ComponentProps } from "react";
+import { StyleSheet, View, type HostInstance } from "react-native";
 import { Printer, Share2 } from "lucide-react-native";
 import { errorText } from "@/lib/api";
-import { paymentMethodText, paymentReceiptHtml, printHtml, shareHtml, type PaymentReceiptData } from "@/lib/receipt";
-import { color, radius, space } from "@/lib/theme";
-import { Button, ErrorBox, Row, T } from "./ui";
+import { paymentMethodText, paymentReceiptHtml, printHtml, type PaymentReceiptData } from "@/lib/receipt";
+import { shareViewAsJpeg } from "@/lib/share-image";
+import { color, space } from "@/lib/theme";
+import { ReceiptHeader, ReceiptPaper } from "./receipt-card";
+import { Button, ErrorBox, Row, T as UiT } from "./ui";
+
+const T = (props: ComponentProps<typeof UiT>) => <UiT fixed {...props} />;
 
 const n = (v: number) => Math.round(v).toLocaleString("en-US");
 
@@ -12,12 +16,13 @@ const n = (v: number) => Math.round(v).toLocaleString("en-US");
 export function PaymentReceiptPanel({ p }: { p: PaymentReceiptData }) {
   const [busy, setBusy] = useState<"print" | "share" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const paper = useRef<HostInstance>(null);
   async function run(kind: "print" | "share") {
     setBusy(kind);
     setError(null);
     try {
       const html = paymentReceiptHtml(p);
-      await (kind === "print" ? printHtml(html) : shareHtml(html, `ငွေလက်ခံ ပြေစာ #${p.paymentId}`));
+      await (kind === "print" ? printHtml(html) : shareViewAsJpeg(paper, `ငွေလက်ခံ ပြေစာ #${p.paymentId}`));
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -31,15 +36,8 @@ export function PaymentReceiptPanel({ p }: { p: PaymentReceiptData }) {
         <Button label="ပြေစာ ပို့မယ်" icon={Share2} variant="secondary" size="control" loading={busy === "share"} onPress={() => run("share")} style={{ flex: 1 }} />
       </Row>
       <ErrorBox message={error} />
-      <View style={s.paper}>
-        <View style={{ alignItems: "center" }}>
-          <T size="title">{p.shop.name}</T>
-          {p.shop.phones.length > 0 && (
-            <T size="small" tone="muted">
-              {p.shop.phones.join(" · ")}
-            </T>
-          )}
-        </View>
+      <ReceiptPaper paperRef={paper}>
+        <ReceiptHeader shop={p.shop} />
         <View style={s.band}>
           <T bold center>
             ငွေလက်ခံ ပြေစာ
@@ -77,12 +75,11 @@ export function PaymentReceiptPanel({ p }: { p: PaymentReceiptData }) {
         <T size="small" center style={{ marginTop: space.m }}>
           {p.shop.footer}
         </T>
-      </View>
+      </ReceiptPaper>
     </>
   );
 }
 
 const s = StyleSheet.create({
-  paper: { backgroundColor: "#FFFFFF", borderRadius: radius.l, borderWidth: 1, borderColor: color.line, padding: space.l, gap: 4 },
   band: { borderTopWidth: 2, borderBottomWidth: 2, borderColor: color.ink, paddingVertical: 4, marginVertical: space.s },
 });

@@ -1,9 +1,9 @@
-import { useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { useRef, useState } from "react";
+import { StyleSheet, TextInput, View, type TextInputInstance } from "react-native";
 import { DEFAULT_PAY, PayMethodPicker, payProblem, type PayChoice } from "@/components/pay-method";
-import { Button, Card, Chip, ErrorBox, Field, Row, Section, T } from "@/components/ui";
+import { Button, Card, Chip, ErrorBox, Field, Row, Section, T, useReveal } from "@/components/ui";
 import { ks, num } from "@/lib/format";
-import { color, nums, radius, space } from "@/lib/theme";
+import { color, FONT_CAP, nums, radius, space } from "@/lib/theme";
 import { buyerName, oldDebtOf, type Buyer, type CartLine } from "./types";
 
 export interface PayResult {
@@ -32,6 +32,8 @@ export function PayStep({
   const canOwe = !walkin;
   const maxPay = total + oldDebt;
 
+  const inputRef = useRef<TextInputInstance>(null);
+  const reveal = useReveal();
   const [paid, setPaid] = useState(total);
   const [pay, setPay] = useState<PayChoice>(DEFAULT_PAY);
   const [note, setNote] = useState("");
@@ -95,6 +97,9 @@ export function PayStep({
         <Card>
           <View style={[s.amountBox, walkin && { backgroundColor: color.lineSoft }]}>
             <TextInput
+              ref={inputRef}
+              onFocus={reveal(inputRef)}
+              maxFontSizeMultiplier={FONT_CAP}
               value={walkin ? String(total) : paid ? String(paid) : ""}
               editable={!walkin}
               onChangeText={(t) => setPaid(Math.max(0, Math.round(Number(t.replace(/[^0-9]/g, "")) || 0)))}

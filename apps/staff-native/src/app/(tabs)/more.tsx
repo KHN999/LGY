@@ -69,7 +69,7 @@ export default function MoreScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: insets.top }}>
       <View style={{ backgroundColor: color.surface, borderBottomWidth: 1, borderBottomColor: color.line }}>
-        <View style={{ height: 56, justifyContent: "center", paddingHorizontal: space.l, width: "100%", maxWidth, alignSelf: "center" }}>
+        <View style={{ minHeight: 56, justifyContent: "center", paddingHorizontal: space.l, width: "100%", maxWidth, alignSelf: "center" }}>
           <T size="title">နောက်ထပ်</T>
         </View>
       </View>
@@ -105,7 +105,7 @@ export default function MoreScreen() {
             </Card>
           </Section>
           <T size="small" tone="muted" center>
-            LGY app 0.4.0
+            LGY app 0.5.0
           </T>
         </View>
       </ScrollView>

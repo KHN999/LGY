@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { BookUser, ChevronRight, UserPlus, UserRound, Users } from "lucide-react-native";
 import { CustomerList } from "@/components/customer-picker";
-import { Button, Card, ErrorBox, Field, ListRow, Section, T } from "@/components/ui";
+import { Button, Card, ErrorBox, Field, ListRow, T } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { invalidate } from "@/lib/cache";
@@ -113,17 +113,27 @@ export function BuyerStep({ onPick }: { onPick: (b: Buyer) => void }) {
   if (newMode) return <NewBuyer onPick={onPick} onBack={() => setNewMode(false)} />;
 
   const chevron = <ChevronRight size={18} color={color.faint} />;
+  // Search first: most sales are to people already in the list. The other
+  // ways to pick a buyer step aside while typing, so results sit right under
+  // the box and above the keyboard.
   return (
     <View style={{ gap: space.l }}>
-      <Card padded={false}>
-        <ListRow icon={UserRound} iconTone="neutral" title="လမ်းသွား ဝယ်သူ" sub="တစ်ခါတည်း ဝယ်သူ · ငွေအပြည့် ချေ" onPress={() => onPick({ type: "walkin" })} right={chevron} />
-        <ListRow icon={UserPlus} title="ဝယ်သူ အသစ်" sub="အမည် ရိုက်ပြီး ထည့်မယ်" onPress={() => setNewMode(true)} right={chevron} />
-        <ListRow icon={BookUser} iconTone="info" title={importing ? "ဖုန်းစာအုပ် ဖွင့်နေပါတယ်..." : "ဖုန်းစာအုပ်ထဲက ရွေးမယ်"} sub="ဖုန်းနံပါတ်နဲ့ ရှာပြီး မရှိရင် အသစ်ထည့်မယ်" last onPress={importing ? undefined : fromContacts} right={chevron} />
-      </Card>
-      <ErrorBox message={error} />
-      <Section label="ဝယ်သူ ရှာမယ်">
-        <CustomerList onPick={(c) => onPick({ type: "customer", customer: c })} />
-      </Section>
+      <CustomerList
+        onPick={(c) => onPick({ type: "customer", customer: c })}
+        idle={
+          <View style={{ gap: space.s }}>
+            <Card padded={false}>
+              <ListRow icon={UserRound} iconTone="neutral" title="လမ်းသွား ဝယ်သူ" sub="တစ်ခါတည်း ဝယ်သူ · ငွေအပြည့် ချေ" onPress={() => onPick({ type: "walkin" })} right={chevron} />
+              <ListRow icon={UserPlus} title="ဝယ်သူ အသစ်" sub="အမည် ရိုက်ပြီး ထည့်မယ်" onPress={() => setNewMode(true)} right={chevron} />
+              <ListRow icon={BookUser} iconTone="info" title={importing ? "ဖုန်းစာအုပ် ဖွင့်နေပါတယ်..." : "ဖုန်းစာအုပ်ထဲက ရွေးမယ်"} sub="ဖုန်းနံပါတ်နဲ့ ရှာပြီး မရှိရင် အသစ်ထည့်မယ်" last onPress={importing ? undefined : fromContacts} right={chevron} />
+            </Card>
+            <ErrorBox message={error} />
+            <T size="label" tone="muted" bold style={{ marginTop: space.s, paddingHorizontal: space.xs }}>
+              ဝယ်သူ စာရင်း
+            </T>
+          </View>
+        }
+      />
     </View>
   );
 }

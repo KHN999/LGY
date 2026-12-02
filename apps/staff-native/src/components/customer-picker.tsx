@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { Search, Users } from "lucide-react-native";
 import { useCustomers } from "@/lib/data";
@@ -12,7 +12,18 @@ import { Card, Empty, ErrorBox, Field, ListRow, Loading, T } from "./ui";
  * Searchable customer list (works offline from the phone's copy). Debtors
  * first when not searching. `debtorsOnly` limits it to people who owe.
  */
-export function CustomerList({ onPick, debtorsOnly, limit = 60 }: { onPick: (c: Customer) => void; debtorsOnly?: boolean; limit?: number }) {
+export function CustomerList({
+  onPick,
+  debtorsOnly,
+  limit = 60,
+  idle,
+}: {
+  onPick: (c: Customer) => void;
+  debtorsOnly?: boolean;
+  limit?: number;
+  /** Shown between the search box and the list only while nothing is typed. */
+  idle?: ReactNode;
+}) {
   const { customers, error } = useCustomers();
   const [query, setQuery] = useState("");
 
@@ -32,6 +43,7 @@ export function CustomerList({ onPick, debtorsOnly, limit = 60 }: { onPick: (c: 
           <Search size={20} color={color.faint} />
         </View>
       </View>
+      {!query.trim() && idle}
       <ErrorBox message={error} />
       {!customers && !error ? (
         <Loading />

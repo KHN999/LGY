@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { FlatList, Modal, Pressable, StyleSheet, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Check, ChevronDown, Search, X } from "lucide-react-native";
 import { matches } from "@/lib/search";
@@ -53,7 +53,7 @@ export function SelectField<V extends string | number>({
         <ChevronDown size={20} color={color.muted} />
       </Pressable>
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
-        <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: insets.top }}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: color.bg, paddingTop: insets.top }}>
           <View style={s.header}>
             <IconButton icon={X} label="ပိတ်မယ်" onPress={() => setOpen(false)} />
             <T size="title" style={{ flex: 1 }}>
@@ -93,7 +93,7 @@ export function SelectField<V extends string | number>({
               </Pressable>
             )}
           />
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -101,7 +101,7 @@ export function SelectField<V extends string | number>({
 
 const s = StyleSheet.create({
   field: { minHeight: height.control + 8, flexDirection: "row", alignItems: "center", gap: space.s, paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1, borderColor: color.field, borderRadius: radius.m, backgroundColor: color.surface },
-  header: { height: 56, flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.s, backgroundColor: color.surface, borderBottomWidth: 1, borderBottomColor: color.line },
+  header: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.s, backgroundColor: color.surface, borderBottomWidth: 1, borderBottomColor: color.line },
   opt: { flexDirection: "row", alignItems: "center", minHeight: 60, paddingHorizontal: space.l, paddingVertical: space.s, marginBottom: space.s, borderRadius: radius.m, borderWidth: 1, borderColor: color.line, backgroundColor: color.surface },
   optOn: { borderColor: color.accent, backgroundColor: color.accentSoft },
 });

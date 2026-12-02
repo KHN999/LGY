@@ -1,8 +1,8 @@
 import { useRef } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 import { Delete } from "lucide-react-native";
 import { color, radius, space } from "@/lib/theme";
-import { T } from "./ui";
+import { Grid, T } from "./ui";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "000", "0", "del"] as const;
 
@@ -34,7 +34,7 @@ export function NumberPad({
     onChange(next);
   }
   return (
-    <View style={s.grid}>
+    <Grid cols={3}>
       {KEYS.map((k) => (
         <Pressable
           key={k}
@@ -47,16 +47,13 @@ export function NumberPad({
           {k === "del" ? <Delete size={24} color={color.ink} strokeWidth={2} /> : <T size="title" num>{k}</T>}
         </Pressable>
       ))}
-    </View>
+    </Grid>
   );
 }
 
 const s = StyleSheet.create({
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: space.s },
   key: {
-    width: "31.5%",
-    flexGrow: 1,
-    height: 56,
+    minHeight: 52,
     borderRadius: radius.m,
     backgroundColor: color.surface,
     borderWidth: 1,

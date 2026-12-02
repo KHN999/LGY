@@ -19,7 +19,7 @@ import {
 import { ActivityList } from "@/components/activity-list";
 import { DateSheet } from "@/components/date-sheet";
 import { StatusBars } from "@/components/status-bars";
-import { Button, Card, Empty, ErrorBox, Loading, Section, T } from "@/components/ui";
+import { Button, Card, Empty, ErrorBox, Grid, Loading, Section, T } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useStaffDate, ymdLabel } from "@/lib/staff-date";
 import { color, maxWidth, radius, space } from "@/lib/theme";
@@ -27,7 +27,7 @@ import { useToday } from "@/lib/today";
 
 const ACTIONS: { icon: LucideIcon; label: string; href: Href }[] = [
   { icon: Banknote, label: "ငွေလက်ခံ", href: "/receive" },
-  { icon: ReceiptText, label: "ကုန်ကျစရိတ်", href: "/expense" },
+  { icon: ReceiptText, label: "ကုန်ကျ စရိတ်", href: "/expense" },
   { icon: ClipboardList, label: "အကြွေးစာရင်း", href: "/debts" },
   { icon: Truck, label: "ဆိုင်ပို့", href: "/transfer" },
   { icon: Scissors, label: "အလိပ်ဖြတ်", href: "/cut" },
@@ -85,11 +85,11 @@ export default function HomeScreen() {
           <ErrorBox message={error} />
           <Button label="ရောင်းမယ်" icon={ShoppingBag} onPress={() => router.push("/sell")} style={{ height: 64, borderRadius: radius.l }} />
 
-          <View style={s.grid}>
+          <Grid cols={3} minCell={104}>
             {ACTIONS.map((a) => (
               <Tile key={a.label} {...a} />
             ))}
-          </View>
+          </Grid>
 
           <Section
             label={isToday ? "ဒီနေ့ နောက်ဆုံး မှတ်ထားတာ" : `${ymdLabel(ymd)} မှတ်ထားတာ`}
@@ -125,6 +125,5 @@ const s = StyleSheet.create({
   headerInner: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.s, paddingHorizontal: space.l, paddingVertical: space.s, width: "100%", maxWidth, alignSelf: "center" },
   datePill: { flexDirection: "row", alignItems: "center", gap: 6, height: 40, paddingHorizontal: space.m, borderRadius: 20, borderWidth: 1, borderColor: color.line, backgroundColor: color.accentSoft },
   content: { width: "100%", maxWidth, alignSelf: "center", padding: space.l, gap: space.l },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: space.s },
-  tile: { width: "31.8%", flexGrow: 1, height: 88, borderRadius: radius.l, borderWidth: 1, borderColor: color.line, backgroundColor: color.surface, alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 4 },
+  tile: { flex: 1, minHeight: 88, paddingVertical: space.s, borderRadius: radius.l, borderWidth: 1, borderColor: color.line, backgroundColor: color.surface, alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 4 },
 });

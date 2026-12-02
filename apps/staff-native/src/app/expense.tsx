@@ -4,7 +4,7 @@ import { router, useFocusEffect } from "expo-router";
 import { ReceiptText } from "lucide-react-native";
 import { AmountInput } from "@/components/amount-input";
 import { DEFAULT_PAY, PayMethodPicker, payFields, payProblem, type PayChoice } from "@/components/pay-method";
-import { Button, Card, Chip, Empty, ErrorBox, Field, ListRow, Loading, Notice, Row, Screen, Section, T } from "@/components/ui";
+import { Button, Card, Chip, Empty, ErrorBox, Field, Grid, ListRow, Loading, Notice, Row, Screen, Section, T } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useCachedGet } from "@/lib/cache";
@@ -100,7 +100,7 @@ export default function ExpenseScreen() {
         {!cats ? (
           <Loading />
         ) : (
-          <View style={s.grid}>
+          <Grid cols={2} minCell={110}>
             {cats.map((c) => {
               const on = c.id === chosen;
               return (
@@ -111,13 +111,13 @@ export default function ExpenseScreen() {
                   accessibilityState={{ selected: on }}
                   style={[s.cat, on && s.catOn]}
                 >
-                  <T bold lines={2} tone={on ? "accent" : "ink"}>
+                  <T bold lines={3} tone={on ? "accent" : "ink"}>
                     {c.labelMy}
                   </T>
                 </Pressable>
               );
             })}
-          </View>
+          </Grid>
         )}
       </Section>
       <Section label="ပမာဏ">
@@ -178,7 +178,6 @@ export default function ExpenseScreen() {
 }
 
 const s = StyleSheet.create({
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: space.s },
-  cat: { width: "48.5%", flexGrow: 1, minHeight: 56, justifyContent: "center", paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.m, borderWidth: 1, borderColor: color.line, backgroundColor: color.surface },
+  cat: { flex: 1, minHeight: 56, justifyContent: "center", paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.m, borderWidth: 1, borderColor: color.line, backgroundColor: color.surface },
   catOn: { borderWidth: 2, borderColor: color.accent, backgroundColor: color.accentSoft },
 });

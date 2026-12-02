@@ -1,5 +1,5 @@
-import { useCallback, useState } from "react";
-import { Alert, Platform, StyleSheet, View } from "react-native";
+import { useCallback, useRef, useState } from "react";
+import { Alert, Platform, StyleSheet, View, type HostInstance } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Printer, Share2, Trash2 } from "lucide-react-native";
 import { Button, ErrorBox, Loading, Notice, Row, Screen, T } from "@/components/ui";
@@ -7,7 +7,8 @@ import { api, errorText } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { invalidate } from "@/lib/cache";
 import { num } from "@/lib/format";
-import { printHtml, shareHtml, transferSlipHtml, type TransferSlipData } from "@/lib/receipt";
+import { printHtml, transferSlipHtml, type TransferSlipData } from "@/lib/receipt";
+import { shareViewAsJpeg } from "@/lib/share-image";
 import { color, radius, space } from "@/lib/theme";
 import { loadSlip } from "@/lib/transfers";
 
@@ -18,6 +19,7 @@ export default function TransferSlip() {
   const [slip, setSlip] = useState<TransferSlipData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const paper = useRef<HostInstance>(null);
 
   const load = useCallback(() => {
     loadSlip(Number(id))
@@ -35,7 +37,7 @@ export default function TransferSlip() {
     setBusy(kind);
     try {
       const html = transferSlipHtml(slip);
-      await (kind === "print" ? printHtml(html) : shareHtml(html, `ပစ္စည်းပို့ #${slip.id}`));
+      await (kind === "print" ? printHtml(html) : shareViewAsJpeg(paper, `ပစ္စည်းပို့ #${slip.id}`));
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -80,7 +82,7 @@ export default function TransferSlip() {
             <Button label="ပရင့်ထုတ်" icon={Printer} variant="secondary" size="control" loading={busy === "print"} onPress={() => run("print")} style={{ flex: 1 }} />
             <Button label="ပို့မယ်" icon={Share2} variant="secondary" size="control" loading={busy === "share"} onPress={() => run("share")} style={{ flex: 1 }} />
           </Row>
-          <View style={s.paper}>
+          <View ref={paper} collapsable={false} style={s.paper}>
             <T size="title" center>
               ပစ္စည်းပို့ စာရွက်
             </T>

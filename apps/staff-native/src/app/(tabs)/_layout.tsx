@@ -13,6 +13,8 @@ export default function TabsLayout() {
         tabBarActiveTintColor: color.accent,
         tabBarInactiveTintColor: "#6B7280",
         // Burmese glyphs are tall: give labels room so they are never clipped.
+        tabBarAllowFontScaling: false,
+        tabBarHideOnKeyboard: true,
         tabBarLabelStyle: { fontSize: 13, lineHeight: 22, fontWeight: "600" },
         tabBarStyle: { borderTopColor: color.line, backgroundColor: color.surface, height: 68 + insets.bottom, paddingTop: 6 },
         sceneStyle: { backgroundColor: color.bg },

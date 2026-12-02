@@ -1,12 +1,61 @@
-import { StyleSheet, View } from "react-native";
-import type { ReceiptData } from "@/lib/receipt";
+import type { ComponentProps, ReactNode, Ref } from "react";
+import { StyleSheet, View, type HostInstance } from "react-native";
+import type { ReceiptData, ReceiptShop } from "@/lib/receipt";
 import { color, radius, space } from "@/lib/theme";
-import { Row, T } from "./ui";
+import { Logo } from "./logo";
+import { Row, T as UiT } from "./ui";
+
+/** Receipt text never follows the phone's font size: the shared picture must look the same everywhere. */
+const T = (props: ComponentProps<typeof UiT>) => <UiT fixed {...props} />;
+
+/** White paper with the faint logo watermark, like the website's receipt. */
+export function ReceiptPaper({ children, paperRef }: { children: ReactNode; paperRef?: Ref<HostInstance> }) {
+  return (
+    <View ref={paperRef} collapsable={false} style={s.paper}>
+      <View style={s.watermark} pointerEvents="none">
+        <Logo height={180} opacity={0.08} />
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/** Logo, shop name, subtitle, address, phones, socials — same block as the website. */
+export function ReceiptHeader({ shop, logo = true }: { shop: ReceiptShop; logo?: boolean }) {
+  return (
+    <View style={{ alignItems: "center" }}>
+      {logo && (
+        <View style={{ marginBottom: space.xs }}>
+          <Logo height={56} />
+        </View>
+      )}
+      <T size="title">{shop.name}</T>
+      <T size="small" tone="muted" bold>
+        {shop.subtitle}
+      </T>
+      {!!shop.address && (
+        <T size="small" tone="muted" center>
+          {shop.address}
+        </T>
+      )}
+      {shop.phones.length > 0 && (
+        <T size="small" tone="muted" center>
+          {shop.phones.join("  ·  ")}
+        </T>
+      )}
+      {shop.socials.length > 0 && (
+        <T size="small" tone="muted" center>
+          {shop.socials.join("  ·  ")}
+        </T>
+      )}
+    </View>
+  );
+}
 
 const n = (v: number) => Math.round(v).toLocaleString("en-US");
 
 /** On-screen copy of the receipt, matching what prints. */
-export function ReceiptCard({ r }: { r: ReceiptData }) {
+export function ReceiptCard({ r, paperRef }: { r: ReceiptData; paperRef?: Ref<HostInstance> }) {
   const line = (label: string, value: string, opts: { bold?: boolean; tone?: "danger" } = {}) => (
     <Row style={{ justifyContent: "space-between" }}>
       <T size="label" bold={opts.bold} tone={opts.tone}>
@@ -18,23 +67,8 @@ export function ReceiptCard({ r }: { r: ReceiptData }) {
     </Row>
   );
   return (
-    <View style={s.paper}>
-      <View style={{ alignItems: "center" }}>
-        <T size="title">{r.shop.name}</T>
-        <T size="small" tone="muted">
-          {r.shop.subtitle}
-        </T>
-        {!!r.shop.address && (
-          <T size="small" tone="muted" center>
-            {r.shop.address}
-          </T>
-        )}
-        {r.shop.phones.length > 0 && (
-          <T size="small" tone="muted" center>
-            {r.shop.phones.join(" · ")}
-          </T>
-        )}
-      </View>
+    <ReceiptPaper paperRef={paperRef}>
+      <ReceiptHeader shop={r.shop} />
 
       <Row style={{ justifyContent: "space-between", marginTop: space.m }}>
         <T size="small">နံပါတ်: {r.saleId}</T>
@@ -145,12 +179,13 @@ export function ReceiptCard({ r }: { r: ReceiptData }) {
       <T size="small" center style={{ marginTop: space.m }}>
         {r.shop.footer}
       </T>
-    </View>
+    </ReceiptPaper>
   );
 }
 
 const s = StyleSheet.create({
-  paper: { backgroundColor: "#FFFFFF", borderRadius: radius.l, borderWidth: 1, borderColor: color.line, padding: space.l },
+  paper: { backgroundColor: "#FFFFFF", borderRadius: radius.l, borderWidth: 1, borderColor: color.line, padding: space.l, overflow: "hidden" },
+  watermark: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, alignItems: "center", justifyContent: "center" },
   head: { flexDirection: "row", gap: space.s, marginTop: space.m, paddingBottom: 4, borderBottomWidth: 2, borderBottomColor: color.ink },
   row: { flexDirection: "row", gap: space.s, paddingVertical: 4 },
   colQty: { width: 44, textAlign: "right" },

@@ -67,12 +67,16 @@ function LineEditor({
     const on = field === f;
     return (
       <Pressable onPress={() => pick(f)} accessibilityRole="button" accessibilityState={{ selected: on }} style={[s.box, on && s.boxOn]}>
-        <T tone="muted">{label}</T>
-        <Row gap={6}>
-          <T size="amount" num tone={value === 0 ? "muted" : "ink"}>
+        <T size="label" tone={on ? "accent" : "muted"} bold={on}>
+          {label}
+        </T>
+        <Row gap={4} style={{ alignItems: "baseline", flexWrap: "wrap" }}>
+          <T size="title" num tone={value === 0 ? "muted" : "ink"}>
             {num(value)}
           </T>
-          <T tone="muted">{unit}</T>
+          <T size="small" tone="muted">
+            {unit}
+          </T>
         </Row>
       </Pressable>
     );
@@ -101,8 +105,10 @@ function LineEditor({
     });
   };
 
+  // Keypad and buttons sit at the bottom of the screen (thumb reach); with
+  // very big fonts the whole screen scrolls instead of hiding them.
   return (
-    <View style={{ gap: space.m }}>
+    <View style={{ flexGrow: 1, gap: space.m }}>
       {typed ? (
         <View style={{ gap: space.s }}>
           <Field label="ပစ္စည်း အမည်" value={name} onChangeText={setName} maxLength={100} placeholder="ပစ္စည်း အမည် ရိုက်ပါ" />
@@ -115,15 +121,19 @@ function LineEditor({
           )}
         </View>
       ) : (
-        <Card>
-          <T size="title">{draft.label}</T>
+        <Row style={{ justifyContent: "space-between", paddingHorizontal: space.xs }}>
+          <T size="title" style={{ flexShrink: 1 }}>
+            {draft.label}
+          </T>
           <T size="small" tone={draft.stock <= 0 ? "danger" : "muted"}>
             ဆိုင်မှာ {num(draft.stock)} ထည်
           </T>
-        </Card>
+        </Row>
       )}
-      {box("qty", "အရေအတွက်", qty, "ထည်")}
-      {box("price", "တစ်ထည် ဈေး", price, "ကျပ်")}
+      <Row gap={space.s} style={{ alignItems: "stretch" }}>
+        {box("qty", "အရေအတွက်", qty, "ထည်")}
+        {box("price", "တစ်ထည် ဈေး", price, "ကျပ်")}
+      </Row>
       {field === "price" && suggested !== null && suggested !== price && (
         <Pressable
           onPress={() => {
@@ -157,6 +167,7 @@ function LineEditor({
       {askNote && price === 0 && (
         <Field label="ဈေး 0 — အကြောင်းရင်း ရေးပါ" value={note} onChangeText={setNote} maxLength={200} placeholder="ဥပမာ — လဲပေး၊ လက်ဆောင်" autoFocus />
       )}
+      <View style={{ flexGrow: 1 }} />
       <NumberPad
         value={field === "qty" ? qty : price}
         onChange={(n) => {
@@ -166,12 +177,15 @@ function LineEditor({
         max={field === "qty" ? MAX_QTY : MAX_PRICE}
         replace={fresh}
       />
-      <Button
-        label={field === "qty" ? "ရှေ့ဆက် — ဈေး ထည့်မယ်" : initial ? "ပြင်ပြီး" : "ထည့်မယ်"}
-        disabled={field === "qty" ? qty <= 0 || needsName : qty <= 0 || tooBig || needsName || (askNote && price === 0 && !note.trim())}
-        onPress={commit}
-      />
-      <Button label="မထည့်တော့ပါ" variant="secondary" onPress={onCancel} />
+      <Row gap={space.s}>
+        <Button label="မထည့်ပါ" variant="secondary" onPress={onCancel} style={{ flex: 1 }} />
+        <Button
+          label={field === "qty" ? "ဈေး ထည့်မယ်" : initial ? "ပြင်ပြီး" : "ထည့်မယ်"}
+          disabled={field === "qty" ? qty <= 0 || needsName : qty <= 0 || tooBig || needsName || (askNote && price === 0 && !note.trim())}
+          onPress={commit}
+          style={{ flex: 1.4 }}
+        />
+      </Row>
     </View>
   );
 }
@@ -185,21 +199,22 @@ export function ItemsStep({
   kind,
   lines,
   onLines,
-  onCartView,
+  onView,
 }: {
   shop: string;
   kind: SaleKind;
   lines: CartLine[];
   onLines: (l: CartLine[]) => void;
-  /** Tells the screen when the cart list is showing, so it can pin the next button at the bottom. */
-  onCartView: (showing: boolean) => void;
+  /** Tells the screen what is showing: the cart pins its next button at the bottom;
+   *  the line editor needs a non-scrolling screen (its keypad is pinned at the bottom). */
+  onView: (view: "cart" | "pick" | "edit") => void;
 }) {
   const [mode, setMode] = useState<{ type: "cart" } | { type: "pick" } | { type: "edit"; draft: Draft; index: number | null }>(
     lines.length === 0 ? { type: "pick" } : { type: "cart" },
   );
   useEffect(() => {
-    onCartView(mode.type === "cart");
-  }, [mode.type, onCartView]);
+    onView(mode.type);
+  }, [mode.type, onView]);
 
   if (mode.type === "edit") {
     return (
@@ -266,7 +281,7 @@ export function ItemsStep({
 }
 
 const s = StyleSheet.create({
-  box: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.l, height: 72, borderRadius: radius.l, borderWidth: 2, borderColor: color.line, backgroundColor: color.surface },
+  box: { flex: 1, minHeight: 72, justifyContent: "center", paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.l, borderWidth: 2, borderColor: color.line, backgroundColor: color.surface },
   boxOn: { borderColor: color.accent, backgroundColor: "#F0F8F5" },
   totalBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.l, paddingVertical: space.s, borderRadius: radius.m, backgroundColor: color.lineSoft },
   hint: { padding: space.m, borderRadius: radius.m, backgroundColor: "#E0F2FE" },

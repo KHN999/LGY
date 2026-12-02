@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { FlatList, Pressable, RefreshControl, StyleSheet, View, KeyboardAvoidingView } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Search } from "lucide-react-native";
@@ -79,12 +79,14 @@ export default function SalesHistory() {
   return (
     <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: insets.top }}>
       <View style={{ backgroundColor: color.surface, borderBottomWidth: 1, borderBottomColor: color.line }}>
-        <View style={{ height: 56, justifyContent: "center", paddingHorizontal: space.l, width: "100%", maxWidth, alignSelf: "center" }}>
+        <View style={{ minHeight: 56, justifyContent: "center", paddingHorizontal: space.l, width: "100%", maxWidth, alignSelf: "center" }}>
           <T size="title">အရောင်း မှတ်တမ်း</T>
         </View>
       </View>
       <StatusBars />
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
       <FlatList
+        keyboardShouldPersistTaps="handled"
         data={rows ?? []}
         keyExtractor={(s) => String(s.id)}
         contentContainerStyle={{ padding: space.l, width: "100%", maxWidth, alignSelf: "center" }}
@@ -130,6 +132,7 @@ export default function SalesHistory() {
           ) : undefined
         }
       />
+      </KeyboardAvoidingView>
     </View>
   );
 }

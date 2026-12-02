@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { HostInstance } from "react-native";
 import { Printer, Share2 } from "lucide-react-native";
 import { errorText } from "@/lib/api";
-import { loadReceipt, printReceipt, shareReceipt, type ReceiptData } from "@/lib/receipt";
+import { loadReceipt, printReceipt, type ReceiptData } from "@/lib/receipt";
+import { shareViewAsJpeg } from "@/lib/share-image";
 import { space } from "@/lib/theme";
 import { ReceiptCard } from "./receipt-card";
 import { Button, ErrorBox, Loading, Row } from "./ui";
@@ -12,6 +14,7 @@ export function ReceiptPanel({ saleId, data }: { saleId: number; data?: ReceiptD
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"print" | "share" | null>(null);
   const r = data !== undefined ? data : loaded;
+  const paper = useRef<HostInstance>(null);
 
   useEffect(() => {
     if (data !== undefined) return;
@@ -26,7 +29,7 @@ export function ReceiptPanel({ saleId, data }: { saleId: number; data?: ReceiptD
     setBusy(kind);
     setError(null);
     try {
-      await (kind === "print" ? printReceipt(r) : shareReceipt(r));
+      await (kind === "print" ? printReceipt(r) : shareViewAsJpeg(paper, `ပြေစာ #${r.saleId}`));
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -41,7 +44,7 @@ export function ReceiptPanel({ saleId, data }: { saleId: number; data?: ReceiptD
         <Button label="ပြေစာ ပို့မယ်" icon={Share2} variant="secondary" size="control" disabled={!r} loading={busy === "share"} onPress={() => run("share")} style={{ flex: 1 }} />
       </Row>
       <ErrorBox message={error} />
-      {r ? <ReceiptCard r={r} /> : !error && <Loading />}
+      {r ? <ReceiptCard r={r} paperRef={paper} /> : !error && <Loading />}
     </>
   );
 }

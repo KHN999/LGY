@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Minus, Plus } from "lucide-react-native";
-import { color, nums, radius, space } from "@/lib/theme";
+import { FONT_CAP, color, nums, radius, space } from "@/lib/theme";
 import { T } from "./ui";
 
 /**
@@ -24,6 +24,7 @@ export function QtyStepper({ value, onChange, max = 999_999 }: { value: number; 
       {btn("−10", -10)}
       {btn("လျှော့", -1, "minus")}
       <TextInput
+        maxFontSizeMultiplier={FONT_CAP}
         value={value ? String(value) : ""}
         onChangeText={(t) => set(Number(t.replace(/\D/g, "")) || 0)}
         keyboardType="number-pad"
@@ -42,5 +43,5 @@ export function QtyStepper({ value, onChange, max = 999_999 }: { value: number; 
 const s = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: space.xs },
   btn: { width: 48, height: 48, borderRadius: radius.m, borderWidth: 1, borderColor: color.line, backgroundColor: color.surface, alignItems: "center", justifyContent: "center" },
-  input: { flex: 1, minWidth: 0, height: 48, borderRadius: radius.m, borderWidth: 1, borderColor: color.field, backgroundColor: color.surface, textAlign: "center", fontSize: 22, fontWeight: "700", color: color.ink, paddingVertical: 0 },
+  input: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: radius.m, borderWidth: 1, borderColor: color.field, backgroundColor: color.surface, textAlign: "center", fontSize: 22, fontWeight: "700", color: color.ink, paddingVertical: 0 },
 });

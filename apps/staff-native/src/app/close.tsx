@@ -97,7 +97,7 @@ export default function CloseScreen() {
 
   const line = (label: string, value: number, sign?: "+" | "−", sub = false) => (
     <Row style={{ justifyContent: "space-between", paddingLeft: sub ? space.l : 0 }}>
-      <T size={sub ? "small" : "body"} tone={sub ? "muted" : "ink"}>
+      <T size={sub ? "small" : "body"} tone={sub ? "muted" : "ink"} style={{ flexShrink: 1 }}>
         {label}
       </T>
       <T size={sub ? "small" : "body"} num bold={!sub} tone={sign === "+" ? "accent" : sign === "−" ? "danger" : sub ? "muted" : "ink"}>
@@ -129,7 +129,7 @@ export default function CloseScreen() {
             {p.paidOutBreakdown.supplierPayments > 0 && line("အလိပ်ဆိုင် ပေးငွေ", p.paidOutBreakdown.supplierPayments, undefined, true)}
             {p.paidOutBreakdown.tailorPayments > 0 && line("ချုပ်ခ", p.paidOutBreakdown.tailorPayments, undefined, true)}
             {p.paidOutBreakdown.refunds > 0 && line("ငွေပြန်အမ်း", p.paidOutBreakdown.refunds, undefined, true)}
-            <Row style={{ justifyContent: "space-between", borderTopWidth: 1, borderTopColor: color.line, paddingTop: space.s, marginTop: space.xs }}>
+            <Row style={{ justifyContent: "space-between", flexWrap: "wrap", borderTopWidth: 1, borderTopColor: color.line, paddingTop: space.s, marginTop: space.xs }}>
               <T bold>ရှိရမယ့် ငွေသား</T>
               <T size="title" num>
                 {ks(p.expectedCash)}

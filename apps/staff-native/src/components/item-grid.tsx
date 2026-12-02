@@ -3,7 +3,7 @@ import { useStock, type Place } from "@/lib/data";
 import { num } from "@/lib/format";
 import { color, radius, space } from "@/lib/theme";
 import type { StockRow } from "@/lib/types";
-import { Card, Empty, ErrorBox, Loading, T } from "./ui";
+import { Card, Empty, ErrorBox, Grid, Loading, T } from "./ui";
 
 /**
  * Item tiles with the stock at one place. Selling never blocks on stock;
@@ -36,10 +36,10 @@ export function ItemGrid({
           <Empty>{hideEmpty ? "ပို့စရာ လက်ကျန် မရှိပါ" : "ပစ္စည်း မရှိပါ"}</Empty>
         </Card>
       ) : (
-        <View style={s.grid}>
+        <Grid cols={2} minCell={110}>
           {list.map((r) => (
             <Pressable key={r.itemTypeId} onPress={() => onPick(r)} accessibilityRole="button" style={({ pressed }) => [s.tile, pressed && { backgroundColor: color.lineSoft }]}>
-              <T bold lines={2}>
+              <T bold lines={3}>
                 {r.labelMy}
               </T>
               <T size="small" num tone={r.qty <= 0 ? "danger" : r.qty < 10 ? "warn" : "muted"}>
@@ -47,13 +47,12 @@ export function ItemGrid({
               </T>
             </Pressable>
           ))}
-        </View>
+        </Grid>
       )}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: space.s },
-  tile: { width: "48.5%", flexGrow: 1, minHeight: 84, padding: space.m, borderRadius: radius.l, borderWidth: 1, borderColor: color.line, backgroundColor: color.surface, justifyContent: "space-between", gap: space.xs },
+  tile: { flex: 1, minHeight: 84, padding: space.m, borderRadius: radius.l, borderWidth: 1, borderColor: color.line, backgroundColor: color.surface, justifyContent: "space-between", gap: space.xs },
 });

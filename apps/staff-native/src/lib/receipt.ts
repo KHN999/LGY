@@ -1,10 +1,9 @@
 /**
  * Sale receipt (ပြေစာ) — the same content as the website's receipt
  * (apps/web/src/components/staff/receipt.tsx), built once and used for the
- * on-screen preview, printing and the shared PDF.
+ * printed copy. The on-screen card (receipt-card.tsx) is what gets shared, as a JPEG.
  */
 import * as Print from "expo-print";
-import * as Sharing from "expo-sharing";
 import { api, WEB_BASE } from "./api";
 import { BANK_LABEL, dateOf, timeOf } from "./format";
 
@@ -314,11 +313,4 @@ export async function printHtml(html: string): Promise<void> {
   await Print.printAsync({ html });
 }
 
-/** Make a PDF and open the share sheet (Viber, Telegram, …). */
-export async function shareHtml(html: string, title: string): Promise<void> {
-  const { uri } = await Print.printToFileAsync({ html, width: 420, height: 595 });
-  await Sharing.shareAsync(uri, { mimeType: "application/pdf", dialogTitle: title, UTI: "com.adobe.pdf" });
-}
-
 export const printReceipt = (r: ReceiptData) => printHtml(receiptHtml(r));
-export const shareReceipt = (r: ReceiptData) => shareHtml(receiptHtml(r), `ပြေစာ #${r.saleId}`);

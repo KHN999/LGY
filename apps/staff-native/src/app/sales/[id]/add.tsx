@@ -16,7 +16,8 @@ export default function SaleAddItems() {
   const { shop } = useAuth();
   const [r, setR] = useState<ReceiptData | null>(null);
   const [lines, setLines] = useState<CartLine[]>([]);
-  const [inCart, setInCart] = useState(false);
+  const [view, setView] = useState<"cart" | "pick" | "edit">("pick");
+  const inCart = view === "cart";
   const [step, setStep] = useState<"items" | "pay">("items");
   const [paid, setPaid] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -89,6 +90,7 @@ export default function SaleAddItems() {
     <Screen
       title={`အရောင်း #${id} · ထပ်ထည့်`}
       onBack={() => router.back()}
+      scroll={view !== "edit"}
       footer={
         inCart ? (
           <>
@@ -110,10 +112,12 @@ export default function SaleAddItems() {
         ) : undefined
       }
     >
-      <Card>
-        <T bold>{r.customerName ?? "လမ်းသွား ဝယ်သူ"}</T>
-      </Card>
-      <ItemsStep shop={shop} kind={r.kind} lines={lines} onLines={setLines} onCartView={setInCart} />
+      {view !== "edit" && (
+        <Card>
+          <T bold>{r.customerName ?? "လမ်းသွား ဝယ်သူ"}</T>
+        </Card>
+      )}
+      <ItemsStep shop={shop} kind={r.kind} lines={lines} onLines={setLines} onView={setView} />
     </Screen>
   );
 }

@@ -33,6 +33,23 @@ export const text = {
   small: { fontSize: 13, lineHeight: 20 },
 };
 
+/**
+ * How far text may grow with the phone's font-size setting. Some phones are set
+ * to 2× — uncapped, Burmese text overflows every fixed layout. 1.3× still helps
+ * older eyes and keeps every screen intact.
+ */
+export const FONT_CAP = 1.3;
+
+/**
+ * Line height to pass so text lines end up `base × min(fontScale, FONT_CAP)`.
+ * Android multiplies lineHeight by the phone's full font scale even when the
+ * font size itself is capped, which spreads wrapped lines far apart.
+ */
+export function cappedLineHeight(base: number, fontScale: number): number {
+  const fs = Math.max(fontScale, 0.5);
+  return (base * Math.min(fs, FONT_CAP)) / fs;
+}
+
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 24 } as const;
 export const radius = { s: 10, m: 12, l: 16 } as const;
 /** Fixed control heights. */
