@@ -50,13 +50,32 @@ function Navigator() {
           contentStyle: { backgroundColor: color.bg },
         }}
       >
-        <Stack.Protected guard={!!user}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="sell" options={{ gestureEnabled: false }} />
-          <Stack.Screen name="receive" />
-          <Stack.Screen name="expense" />
-          <Stack.Screen name="sales/[id]/index" />
-        </Stack.Protected>
+        {/* Every screen except login needs a login. A route left out of this list
+          would be public and could open on a logged-out start. */}
+      <Stack.Protected guard={!!user}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="sell" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="receive" />
+        <Stack.Screen name="receive-history" />
+        <Stack.Screen name="expense" />
+        <Stack.Screen name="debts" />
+        <Stack.Screen name="customers/[id]" />
+        <Stack.Screen name="sales/[id]/index" />
+        <Stack.Screen name="sales/[id]/pay" />
+        <Stack.Screen name="sales/[id]/add" />
+        <Stack.Screen name="sales/[id]/return" />
+        <Stack.Screen name="transfer" />
+        <Stack.Screen name="transfers/index" />
+        <Stack.Screen name="transfers/[id]" />
+        <Stack.Screen name="cut" />
+        <Stack.Screen name="cuts" />
+        <Stack.Screen name="wash" />
+        <Stack.Screen name="washes/index" />
+        <Stack.Screen name="washes/[id]" />
+        <Stack.Screen name="stock" />
+        <Stack.Screen name="movements" />
+        <Stack.Screen name="close" />
+      </Stack.Protected>
         <Stack.Protected guard={!user}>
           <Stack.Screen name="login" />
         </Stack.Protected>

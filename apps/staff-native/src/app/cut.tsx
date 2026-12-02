@@ -22,7 +22,7 @@ interface Out {
 export default function CutScreen() {
   const { shop } = useAuth();
   const { backdateIso, resetToToday } = useStaffDate();
-  const { rows: stock } = useStock("WAREHOUSE");
+  const { rows: stock, error: stockError, refresh: reloadStock } = useStock("WAREHOUSE");
   const { types } = useItemTypes();
   const inStock = (stock ?? []).filter((r) => r.qty > 0).sort((a, b) => Number(a.sellable !== false) - Number(b.sellable !== false));
   const pieceTypes = (types ?? []).filter((t) => t.isActive).sort((a, b) => Number(!a.sellable) - Number(!b.sellable));
@@ -69,7 +69,12 @@ export default function CutScreen() {
       right={<IconButton icon={History} label="အလိပ်ဖြတ် မှတ်တမ်း" onPress={() => router.push("/cuts")} />}
       footer={roll ? <Button label={pieces ? `သိမ်းမယ် · ${num(pieces)} ကွင်း` : "သိမ်းမယ်"} loading={saving} onPress={save} /> : undefined}
     >
-      {!stock ? (
+      {!stock && stockError ? (
+        <>
+          <ErrorBox message={stockError} />
+          <Button label="ပြန်ကြိုးစားမယ်" variant="secondary" onPress={reloadStock} />
+        </>
+      ) : !stock ? (
         <Loading />
       ) : inStock.length === 0 ? (
         <Card>
