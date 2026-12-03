@@ -272,6 +272,7 @@ export class AuditInterceptor implements NestInterceptor {
     body: Record<string, unknown>;
     username: string | null;
     userId: number | null;
+    pushDevice: string | null;
     shop: string;
   }): void {
     if (!info.entity) return;
@@ -288,7 +289,7 @@ export class AuditInterceptor implements NestInterceptor {
             title: p.title,
             body: p.body,
             data: { shop: shopId, ...(p.url ? { url: p.url } : {}) },
-            actorId: info.userId,
+            skipToken: info.pushDevice,
           });
         }
       })
@@ -305,6 +306,10 @@ export class AuditInterceptor implements NestInterceptor {
     const hdr = req.headers["x-lgy-shop"];
     const cookieShop = (typeof hdr === "string" ? hdr : undefined) ?? req.cookies?.[SHOP_COOKIE];
     const shop = isShopId(cookieShop) ? cookieShop : "main";
+    // The staff app sends its own push address so that phone isn't told about
+    // what it just did (other phones, even on the same account, still are).
+    const devHdr = req.headers["x-push-device"];
+    const pushDevice = typeof devHdr === "string" && devHdr ? devHdr : null;
     const fwd = req.headers["x-forwarded-for"];
     const ip =
       (Array.isArray(fwd) ? fwd[0] : fwd)?.split(",")[0]?.trim() ||
@@ -386,6 +391,7 @@ export class AuditInterceptor implements NestInterceptor {
           body: bodyObj,
           username: req.user?.username ?? null,
           userId: req.user?.sub ?? null,
+          pushDevice,
           shop,
         });
       }),

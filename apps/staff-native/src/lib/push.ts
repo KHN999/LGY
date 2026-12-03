@@ -2,7 +2,7 @@ import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
-import { api } from "./api";
+import { api, setPushDevice } from "./api";
 
 /** Kinds of notification an admin can turn on or off. Same keys as the API. */
 export const TOPICS = [
@@ -41,6 +41,7 @@ export async function registerPush(): Promise<PushState> {
   const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined;
   const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
   await AsyncStorage.setItem(SAVED_TOKEN, token);
+  setPushDevice(token);
   const r = await api.put<{ topics: string[] }>("/push/devices", { token });
   return { status: "on", topics: r.topics };
 }
@@ -66,4 +67,5 @@ export async function unregisterPush(): Promise<void> {
     /* offline: the API forgets it when Expo reports it gone, or on next login */
   }
   await AsyncStorage.removeItem(SAVED_TOKEN);
+  setPushDevice(null);
 }

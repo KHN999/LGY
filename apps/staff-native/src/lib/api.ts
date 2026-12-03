@@ -26,6 +26,12 @@ const store = {
 
 let token: string | null = null;
 let shop: string | null = null;
+/** This phone's push address, sent so the server doesn't notify the phone
+ *  about its own actions. */
+let pushDevice: string | null = null;
+export function setPushDevice(t: string | null) {
+  pushDevice = t;
+}
 
 export async function loadSession(): Promise<{ token: string | null; shop: string | null }> {
   token = await store.get(TOKEN_KEY);
@@ -87,6 +93,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(shop ? { "x-lgy-shop": shop } : {}),
+        ...(pushDevice ? { "x-push-device": pushDevice } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });

@@ -10,8 +10,9 @@ export interface PushMessage {
   body: string;
   /** Opened in the app when the notification is tapped. */
   data: { shop: string; url?: string };
-  /** The person who did the action — they don't need to be told. */
-  actorId: number | null;
+  /** The phone the action was done on — it doesn't need to be told. Only that
+   *  phone: the same person's other phones, and the website, still count. */
+  skipToken: string | null;
 }
 
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
@@ -53,7 +54,7 @@ export class PushService {
 
   private async deliver(m: PushMessage): Promise<void> {
     const devices = await this.prisma.main.pushDevice.findMany({
-      where: { topics: { has: m.topic }, ...(m.actorId !== null ? { userId: { not: m.actorId } } : {}) },
+      where: { topics: { has: m.topic }, ...(m.skipToken ? { token: { not: m.skipToken } } : {}) },
       select: { token: true },
     });
     if (!devices.length) return;
