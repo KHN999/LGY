@@ -57,9 +57,13 @@ export class PushService {
       where: { topics: { has: m.topic }, ...(m.skipToken ? { token: { not: m.skipToken } } : {}) },
       select: { token: true },
     });
-    if (!devices.length) return;
+    if (!devices.length) {
+      this.log.log(`${m.topic}: no phone to tell`);
+      return;
+    }
     for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
       const r = await this.send(devices.map((d) => d.token), m);
+      if (r.ok) this.log.log(`${m.topic}: sent to ${devices.length} phone(s)`);
       if (r.ok || !r.retry) return;
       if (attempt < MAX_TRIES) await sleep(attempt * 3000);
       else this.log.error(`notification dropped after ${MAX_TRIES} tries: ${r.error}`);

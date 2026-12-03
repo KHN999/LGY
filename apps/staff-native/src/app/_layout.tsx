@@ -18,7 +18,7 @@ function PushBridge() {
 
   useEffect(() => {
     if (isAdmin) registerPush().catch((e) => console.warn("push register failed", String(e))); // offline: tried again next start
-  }, [isAdmin]);
+  }, [isAdmin, user?.id]); // re-register when a different admin logs in on this phone
 
   const last = Notifications.useLastNotificationResponse();
   useEffect(() => {
