@@ -17,12 +17,10 @@ import { labels } from "@/lib/labels";
 export function ShareImageButton({
   targetRef,
   fileName,
-  title,
   className,
 }: {
   targetRef: RefObject<HTMLElement | null>;
   fileName: string;
-  title: string;
   className?: string;
 }) {
   const [busy, setBusy] = useState(false);
@@ -69,7 +67,8 @@ export function ShareImageButton({
       cached.current = file;
       if (navigator.canShare?.({ files: [file] })) {
         try {
-          await navigator.share({ files: [file], title });
+          // Picture only: a title is sent as an extra text message by Viber/Messenger.
+          await navigator.share({ files: [file] });
         } catch (e) {
           const name = (e as Error)?.name;
           if (name === "AbortError") return; // the user closed the share sheet

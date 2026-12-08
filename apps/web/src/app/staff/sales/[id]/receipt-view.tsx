@@ -146,7 +146,6 @@ export function ReceiptView({
         key={`${sale.grandTotal}-${sale.paidAmount}-${returns.length}-${sale.voidedAt ?? ""}`}
         targetRef={receiptRef}
         fileName={`receipt-${sale.id}.png`}
-        title={labels.share.receiptTitle(sale.id)}
       />
 
       {voided && (
