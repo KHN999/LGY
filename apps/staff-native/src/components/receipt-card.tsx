@@ -8,13 +8,31 @@ import { Row, T as UiT } from "./ui";
 /** Receipt text never follows the phone's font size: the shared picture must look the same everywhere. */
 const T = (props: ComponentProps<typeof UiT>) => <UiT fixed {...props} />;
 
-/** White paper with the faint logo watermark, like the website's receipt. */
-export function ReceiptPaper({ children, paperRef }: { children: ReactNode; paperRef?: Ref<HostInstance> }) {
+/** A5 sheet (148×210mm) in layout points. 520 wide keeps the receipt's 13pt text
+ *  at the same size relative to the page as the printed copy. */
+const A5_W = 520;
+const A5_H = Math.round((A5_W * 210) / 148);
+
+/** White paper with the faint logo watermark, like the website's receipt.
+ *  `a5` lays it out on a whole A5 sheet — the copy that is shared as a picture. */
+export function ReceiptPaper({ children, paperRef, a5 = false }: { children: ReactNode; paperRef?: Ref<HostInstance>; a5?: boolean }) {
   return (
-    <View ref={paperRef} collapsable={false} style={s.paper}>
+    <View ref={paperRef} collapsable={false} style={[s.paper, a5 && s.a5]}>
       <View style={s.watermark} pointerEvents="none">
-        <Logo height={180} opacity={0.08} />
+        <Logo height={a5 ? 300 : 180} opacity={0.08} />
       </View>
+      {children}
+    </View>
+  );
+}
+
+/**
+ * Keeps the A5 copy laid out but off the screen: the share button photographs
+ * it, so the picture is a proper A5 page instead of the narrow phone view.
+ */
+export function OffscreenA5({ children }: { children: ReactNode }) {
+  return (
+    <View pointerEvents="none" style={s.offscreen} importantForAccessibility="no-hide-descendants">
       {children}
     </View>
   );
@@ -55,7 +73,7 @@ export function ReceiptHeader({ shop, logo = true }: { shop: ReceiptShop; logo?:
 const n = (v: number) => Math.round(v).toLocaleString("en-US");
 
 /** On-screen copy of the receipt, matching what prints. */
-export function ReceiptCard({ r, paperRef }: { r: ReceiptData; paperRef?: Ref<HostInstance> }) {
+export function ReceiptCard({ r, paperRef, a5 }: { r: ReceiptData; paperRef?: Ref<HostInstance>; a5?: boolean }) {
   const line = (label: string, value: string, opts: { bold?: boolean; tone?: "danger" } = {}) => (
     <Row style={{ justifyContent: "space-between" }}>
       <T size="label" bold={opts.bold} tone={opts.tone}>
@@ -67,7 +85,7 @@ export function ReceiptCard({ r, paperRef }: { r: ReceiptData; paperRef?: Ref<Ho
     </Row>
   );
   return (
-    <ReceiptPaper paperRef={paperRef}>
+    <ReceiptPaper paperRef={paperRef} a5={a5}>
       <ReceiptHeader shop={r.shop} />
 
       <Row style={{ justifyContent: "space-between", marginTop: space.m }}>
@@ -185,6 +203,8 @@ export function ReceiptCard({ r, paperRef }: { r: ReceiptData; paperRef?: Ref<Ho
 
 const s = StyleSheet.create({
   paper: { backgroundColor: "#FFFFFF", borderRadius: radius.l, borderWidth: 1, borderColor: color.line, padding: space.l, overflow: "hidden" },
+  a5: { width: A5_W, minHeight: A5_H, borderRadius: 0, borderWidth: 0, padding: 28 },
+  offscreen: { position: "absolute", top: 0, left: -10000 },
   watermark: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, alignItems: "center", justifyContent: "center" },
   head: { flexDirection: "row", gap: space.s, marginTop: space.m, paddingBottom: 4, borderBottomWidth: 2, borderBottomColor: color.ink },
   row: { flexDirection: "row", gap: space.s, paddingVertical: 4 },

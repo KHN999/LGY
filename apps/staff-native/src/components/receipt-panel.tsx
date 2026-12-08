@@ -5,7 +5,7 @@ import { errorText } from "@/lib/api";
 import { loadReceipt, printReceipt, type ReceiptData } from "@/lib/receipt";
 import { shareViewAsJpeg } from "@/lib/share-image";
 import { space } from "@/lib/theme";
-import { ReceiptCard } from "./receipt-card";
+import { OffscreenA5, ReceiptCard } from "./receipt-card";
 import { Button, ErrorBox, Loading, Row } from "./ui";
 
 /** A sale's receipt with Print and Share buttons. Loads it, or shows `data` when the screen already has it. */
@@ -44,7 +44,12 @@ export function ReceiptPanel({ saleId, data }: { saleId: number; data?: ReceiptD
         <Button label="ပြေစာ ပို့မယ်" icon={Share2} variant="secondary" size="control" disabled={!r} loading={busy === "share"} onPress={() => run("share")} style={{ flex: 1 }} />
       </Row>
       <ErrorBox message={error} />
-      {r ? <ReceiptCard r={r} paperRef={paper} /> : !error && <Loading />}
+      {r ? <ReceiptCard r={r} /> : !error && <Loading />}
+      {r && (
+        <OffscreenA5>
+          <ReceiptCard r={r} paperRef={paper} a5 />
+        </OffscreenA5>
+      )}
     </>
   );
 }
