@@ -126,10 +126,20 @@ export function ReceiptView({
       )}
 
       <div className="overflow-hidden rounded-2xl border bg-white shadow-sm">
-        <div ref={receiptRef}>
-          <Receipt data={data} shop={shop} />
-        </div>
+        <Receipt data={data} shop={shop} />
       </div>
+
+      {/* The shared picture: a hidden copy laid out on a real A5 sheet (148×210mm),
+          so it looks like the printed paper, not like the narrow phone screen. */}
+      {mounted &&
+        createPortal(
+          <div aria-hidden="true" className="pointer-events-none fixed top-0" style={{ left: -10000 }}>
+            <div ref={receiptRef}>
+              <Receipt data={data} shop={shop} page />
+            </div>
+          </div>,
+          document.body,
+        )}
 
       {/* Re-keyed on anything that changes the receipt, so the shared picture is current. */}
       <ShareImageButton

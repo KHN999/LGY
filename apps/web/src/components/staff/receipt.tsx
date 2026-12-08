@@ -109,7 +109,16 @@ export function ReceiptHeader({ shop }: { shop?: ShopSettings }) {
  * are real <img> elements with print-color-adjust so they survive printing —
  * browsers drop CSS background graphics — and self-hide if the file is missing.
  */
-export function Receipt({ data, shop }: { data: ReceiptData; shop?: ShopSettings }) {
+export function Receipt({
+  data,
+  shop,
+  page = false,
+}: {
+  data: ReceiptData;
+  shop?: ShopSettings;
+  /** Fill a whole A5 sheet (148×210mm) — used for the shared picture. */
+  page?: boolean;
+}) {
   const returnedLines = data.returnedLines ?? [];
   const returnedTotal = data.returnedTotal ?? 0;
   const refundedTotal = data.refundedTotal ?? 0;
@@ -133,7 +142,12 @@ export function Receipt({ data, shop }: { data: ReceiptData; shop?: ShopSettings
     ? `${labels.paymentReceipt.methodBank} · ${data.paidBankName}`
     : labels.paymentReceipt.methodBank;
   return (
-    <div className="relative mx-auto w-full max-w-[150mm] overflow-hidden bg-white p-6 text-black">
+    <div
+      className={
+        "relative mx-auto overflow-hidden bg-white p-6 text-black " +
+        (page ? "min-h-[210mm] w-[148mm]" : "w-full max-w-[150mm]")
+      }
+    >
       <ReceiptWatermark />
 
       <div className="relative z-10">
